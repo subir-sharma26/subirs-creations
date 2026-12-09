@@ -1,0 +1,11 @@
+logging:
+  level:
+    root: INFO
+    com.teslafin: INFO
+    org.springframework.ai: INFO
+  pattern:
+    console: "%d{ISO8601} %-5level [%thread] %logger{36} - %msg%n"
+
+springdoc:
+  swagger-ui:
+    path: /swagger-ui.html

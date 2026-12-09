@@ -1,0 +1,65 @@
+server:
+  port: 8080
+
+spring:
+  application:
+    name: tesla-fin-ai
+  datasource:
+    url: jdbc:postgresql://${DB_HOST:localhost}:${DB_PORT:5432}/${DB_NAME:tesla_fin_ai}
+    username: ${DB_USER:postgres}
+    password: ${DB_PASSWORD:postgres}
+    hikari:
+      maximum-pool-size: 10
+  jpa:
+    open-in-view: false
+    hibernate:
+      ddl-auto: validate
+  flyway:
+    enabled: true
+    locations: classpath:db/migration
+  ai:
+    openai:
+      api-key: ${LLM_API_KEY:demo-key-not-configured}
+      base-url: ${LLM_BASE_URL:https://api.openai.com}
+      chat:
+        options:
+          model: ${LLM_MODEL:gpt-4o-mini}
+          temperature: 0.1
+      embedding:
+        options:
+          model: ${LLM_EMBEDDING_MODEL:text-embedding-3-small}
+    vectorstore:
+      pgvector:
+        initialize-schema: true
+        index-type: HNSW
+        distance-type: COSINE_DISTANCE
+        dimensions: 1536
+    mcp:
+      server:
+        enabled: true
+        name: tesla-fin-ai-mcp
+        version: 1.0.0
+        type: SYNC
+
+app:
+  sec:
+    cik: "0001318605"
+    ticker: "TSLA"
+    company-name: "Tesla, Inc."
+    user-agent: ${SEC_USER_AGENT:TeslaFinAI/1.0 (contact@teslafin.local)}
+    company-facts-url: "https://data.sec.gov/api/xbrl/companyfacts/CIK0001318605.json"
+    submissions-url: "https://data.sec.gov/submissions/CIK0001318605.json"
+    archive-base-url: "https://www.sec.gov/Archives/edgar/data"
+    max-filings-to-embed: 3
+    min-request-interval-ms: 150
+  ai:
+    api-key-configured: ${LLM_API_KEY:}
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,metrics
+  endpoint:
+    health:
+      show-details: always

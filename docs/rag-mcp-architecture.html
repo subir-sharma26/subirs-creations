@@ -1,0 +1,392 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Tesla Financial AI — Hybrid RAG &amp; MCP Architecture Diagram</title>
+  <style>
+    :root {
+      --bg: #0b1020;
+      --surface: #121931;
+      --elevated: #182242;
+      --border: #27355e;
+      --text: #e8eefc;
+      --muted: #98a6cc;
+      --blue: #3b82f6;
+      --green: #22c55e;
+      --amber: #f59e0b;
+      --purple: #a855f7;
+      --red: #ef4444;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.55;
+      padding: 28px 20px 60px;
+    }
+    .container { max-width: 1260px; margin: 0 auto; display: flex; flex-direction: column; gap: 22px; }
+    .hero {
+      background: linear-gradient(135deg, rgba(59,130,246,0.16), rgba(168,85,247,0.14));
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 24px 28px;
+    }
+    .hero h1 { margin: 0 0 8px; font-size: 24px; }
+    .hero p { margin: 0; color: var(--muted); font-size: 14px; }
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 22px 24px;
+    }
+    .card h2 { margin: 0 0 6px; font-size: 18px; }
+    .sub { color: var(--muted); font-size: 13px; margin: 0 0 18px; }
+    .badge {
+      display: inline-block;
+      padding: 2px 9px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.03em;
+    }
+    .b-blue { background: rgba(59,130,246,0.18); color: #93c5fd; }
+    .b-green { background: rgba(34,197,94,0.18); color: #4ade80; }
+    .b-amber { background: rgba(245,158,11,0.18); color: #fcd34d; }
+    .b-purple { background: rgba(168,85,247,0.18); color: #d8b4fe; }
+    .b-red { background: rgba(239,68,68,0.18); color: #fca5a5; }
+
+    .diagram-wrap {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 18px;
+      overflow-x: auto;
+    }
+    svg { width: 100%; min-width: 960px; height: auto; display: block; }
+    .node-box { cursor: pointer; transition: opacity 0.15s; }
+    .node-box:hover { opacity: 0.9; }
+
+    .inspector {
+      margin-top: 14px;
+      background: var(--elevated);
+      border: 1px solid var(--blue);
+      border-radius: 12px;
+      padding: 14px 18px;
+      font-size: 13px;
+    }
+    .inspector h3 { margin: 0 0 6px; font-size: 15px; color: #93c5fd; }
+    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; }
+    @media (max-width: 900px) { .grid-2 { grid-template-columns: 1fr; } }
+    .compare-box {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 16px;
+    }
+    .compare-box h3 { margin: 0 0 8px; font-size: 15px; }
+    ul { margin: 8px 0 0; padding-left: 18px; color: var(--muted); font-size: 13px; }
+    li { margin-bottom: 6px; }
+    code {
+      background: rgba(148,163,184,0.14);
+      padding: 2px 6px;
+      border-radius: 6px;
+      font-size: 12px;
+      color: #e2e8f0;
+    }
+    table { width: 100%; border-collapse: collapse; font-size: 13px; margin-top: 10px; }
+    th, td { text-align: left; padding: 10px 12px; border-bottom: 1px solid var(--border); }
+    th { color: var(--muted); font-weight: 600; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <section class="hero">
+      <span class="badge b-blue">ARCHITECTURE BLUEPRINT</span>
+      <h1>Tesla Financial AI — Hybrid Agentic RAG &amp; MCP Server</h1>
+      <p>
+        Interactive visual guide explaining the exact <strong>RAG pattern</strong> (Hybrid Structured SQL + pgvector Semantic RAG + Deterministic Tool Calling)
+        and the <strong>MCP Server</strong> (Spring AI WebMVC HTTP/SSE) powering this application.
+        Click any component in the diagram below to inspect its Java class, database table, and role.
+      </p>
+    </section>
+
+    <!-- 1. INTERACTIVE END-TO-END SVG ARCHITECTURE DIAGRAM -->
+    <section class="card">
+      <h2>1. End-to-End Architecture Diagram (Click Any Box to Inspect)</h2>
+      <p class="sub">Shows both Ingestion (SEC EDGAR → Postgres/pgvector) and Dual Query Paths (Angular Web UI + External MCP Clients).</p>
+
+      <div class="diagram-wrap">
+        <svg viewBox="0 0 1120 520" xmlns="http://www.w3.org/2000/svg">
+          <defs>
+            <marker id="arrowBlue" markerWidth="10" markerHeight="10" refX="8" refY="3" orient="auto">
+              <path d="M0,0 L0,6 L9,3 z" fill="#60a5fa" />
+            </marker>
+            <marker id="arrowGreen" markerWidth="10" markerHeight="10" refX="8" refY="3" orient="auto">
+              <path d="M0,0 L0,6 L9,3 z" fill="#4ade80" />
+            </marker>
+            <marker id="arrowPurple" markerWidth="10" markerHeight="10" refX="8" refY="3" orient="auto">
+              <path d="M0,0 L0,6 L9,3 z" fill="#c084fc" />
+            </marker>
+            <marker id="arrowAmber" markerWidth="10" markerHeight="10" refX="8" refY="3" orient="auto">
+              <path d="M0,0 L0,6 L9,3 z" fill="#fbbf24" />
+            </marker>
+          </defs>
+
+          <!-- Zone Backgrounds -->
+          <rect x="14" y="18" width="240" height="482" rx="14" fill="#0f172a" stroke="#27355e" stroke-dasharray="5,5"/>
+          <text x="30" y="42" fill="#98a6cc" font-size="12" font-weight="700">CLIENTS &amp; DATA SOURCES</text>
+
+          <rect x="284" y="18" width="540" height="482" rx="14" fill="#0f172a" stroke="#27355e" stroke-dasharray="5,5"/>
+          <text x="302" y="42" fill="#98a6cc" font-size="12" font-weight="700">SPRING BOOT 3.4 + SPRING AI 1.0 BACKEND</text>
+
+          <rect x="854" y="18" width="250" height="482" rx="14" fill="#0f172a" stroke="#27355e" stroke-dasharray="5,5"/>
+          <text x="872" y="42" fill="#98a6cc" font-size="12" font-weight="700">POSTGRESQL 16 + CLOUD LLM</text>
+
+          <!-- LEFT COLUMN: Clients & SEC -->
+          <g class="node-box" onclick="inspect('angular')">
+            <rect x="30" y="64" width="208" height="92" rx="12" fill="#182242" stroke="#3b82f6" stroke-width="2"/>
+            <text x="44" y="88" fill="#93c5fd" font-size="11" font-weight="700">WEB UI (NGINX PROXY)</text>
+            <text x="44" y="109" fill="#e8eefc" font-size="14" font-weight="700">Angular 19 Dashboard</text>
+            <text x="44" y="129" fill="#98a6cc" font-size="11">Tables, ECharts, +10% Simulator,</text>
+            <text x="44" y="144" fill="#98a6cc" font-size="11">Chat + Live Pipeline Trace</text>
+          </g>
+
+          <g class="node-box" onclick="inspect('mcpClient')">
+            <rect x="30" y="190" width="208" height="92" rx="12" fill="#182242" stroke="#a855f7" stroke-width="2"/>
+            <text x="44" y="214" fill="#d8b4fe" font-size="11" font-weight="700">EXTERNAL AI AGENTS</text>
+            <text x="44" y="235" fill="#e8eefc" font-size="14" font-weight="700">MCP Clients</text>
+            <text x="44" y="255" fill="#98a6cc" font-size="11">Antigravity, Claude Desktop,</text>
+            <text x="44" y="270" fill="#98a6cc" font-size="11">Cursor via HTTP /sse + /mcp/</text>
+          </g>
+
+          <g class="node-box" onclick="inspect('secApi')">
+            <rect x="30" y="346" width="208" height="114" rx="12" fill="#182242" stroke="#f59e0b" stroke-width="2"/>
+            <text x="44" y="370" fill="#fcd34d" font-size="11" font-weight="700">AUTHORITATIVE SOURCE</text>
+            <text x="44" y="391" fill="#e8eefc" font-size="14" font-weight="700">SEC EDGAR API (TSLA)</text>
+            <text x="44" y="411" fill="#98a6cc" font-size="11">1. XBRL companyfacts JSON</text>
+            <text x="44" y="426" fill="#98a6cc" font-size="11">2. submissions JSON</text>
+            <text x="44" y="441" fill="#98a6cc" font-size="11">3. 10-K / 10-Q HTML Filings</text>
+          </g>
+
+          <!-- MIDDLE COLUMN: Spring Boot -->
+          <g class="node-box" onclick="inspect('chatService')">
+            <rect x="304" y="64" width="230" height="96" rx="12" fill="#182242" stroke="#3b82f6" stroke-width="2"/>
+            <text x="318" y="88" fill="#93c5fd" font-size="11" font-weight="700">IN-APP ORCHESTRATOR</text>
+            <text x="318" y="109" fill="#e8eefc" font-size="14" font-weight="700">FinancialChatService</text>
+            <text x="318" y="129" fill="#98a6cc" font-size="11">Spring AI ChatClient +</text>
+            <text x="318" y="144" fill="#98a6cc" font-size="11">Zero-Hallucination Guardrails</text>
+          </g>
+
+          <g class="node-box" onclick="inspect('mcpServer')">
+            <rect x="304" y="190" width="230" height="96" rx="12" fill="#182242" stroke="#a855f7" stroke-width="2"/>
+            <text x="318" y="214" fill="#d8b4fe" font-size="11" font-weight="700">MCP PROTOCOL LAYER</text>
+            <text x="318" y="235" fill="#e8eefc" font-size="14" font-weight="700">Spring AI MCP Server</text>
+            <text x="318" y="255" fill="#98a6cc" font-size="11">WebMVC SSE (/sse, /mcp/message)</text>
+            <text x="318" y="270" fill="#98a6cc" font-size="11">MethodToolCallbackProvider</text>
+          </g>
+
+          <g class="node-box" onclick="inspect('aiTools')">
+            <rect x="572" y="114" width="232" height="148" rx="12" fill="#182242" stroke="#22c55e" stroke-width="2.2"/>
+            <text x="586" y="138" fill="#4ade80" font-size="11" font-weight="700">SHARED @TOOL REGISTRY</text>
+            <text x="586" y="159" fill="#e8eefc" font-size="14" font-weight="700">FinancialAiTools</text>
+            <text x="586" y="182" fill="#cbd5e1" font-size="11">• getAnnualFinancialMetrics()</text>
+            <text x="586" y="199" fill="#cbd5e1" font-size="11">• compareMetricYearOverYear()</text>
+            <text x="586" y="216" fill="#cbd5e1" font-size="11">• simulateGrowthForecast()</text>
+            <text x="586" y="233" fill="#cbd5e1" font-size="11">• searchSecFilingNarratives()</text>
+          </g>
+
+          <g class="node-box" onclick="inspect('calcEngine')">
+            <rect x="572" y="294" width="232" height="86" rx="12" fill="#182242" stroke="#22c55e" stroke-width="2"/>
+            <text x="586" y="317" fill="#4ade80" font-size="11" font-weight="700">DETERMINISTIC MATH</text>
+            <text x="586" y="337" fill="#e8eefc" font-size="13.5" font-weight="700">FinancialCalculationService</text>
+            <text x="586" y="357" fill="#98a6cc" font-size="11">Exact BigDecimal YoY % (+5% / -4%)</text>
+            <text x="586" y="371" fill="#98a6cc" font-size="11">&amp; EBIT / EBITDA +10% Forecasts</text>
+          </g>
+
+          <g class="node-box" onclick="inspect('ingestion')">
+            <rect x="304" y="346" width="230" height="114" rx="12" fill="#182242" stroke="#f59e0b" stroke-width="2"/>
+            <text x="318" y="370" fill="#fcd34d" font-size="11" font-weight="700">ETL &amp; CHUNKING PIPELINE</text>
+            <text x="318" y="391" fill="#e8eefc" font-size="14" font-weight="700">FinancialIngestionService</text>
+            <text x="318" y="411" fill="#98a6cc" font-size="11">SecXbrlParser → Structured Facts</text>
+            <text x="318" y="426" fill="#98a6cc" font-size="11">NarrativeChunker → 1800-char</text>
+            <text x="318" y="441" fill="#98a6cc" font-size="11">overlapping 10-K/10-Q chunks</text>
+          </g>
+
+          <!-- RIGHT COLUMN: Postgres + pgvector + Cloud LLM -->
+          <g class="node-box" onclick="inspect('llm')">
+            <rect x="872" y="64" width="214" height="96" rx="12" fill="#182242" stroke="#3b82f6" stroke-width="2"/>
+            <text x="886" y="88" fill="#93c5fd" font-size="11" font-weight="700">REASONING &amp; EMBEDDINGS</text>
+            <text x="886" y="109" fill="#e8eefc" font-size="14" font-weight="700">Cloud LLM (OpenAI API)</text>
+            <text x="886" y="129" fill="#98a6cc" font-size="11">Selects tools &amp; narrates answers</text>
+            <text x="886" y="144" fill="#98a6cc" font-size="11">text-embedding-3-small (1536d)</text>
+          </g>
+
+          <g class="node-box" onclick="inspect('pgSql')">
+            <rect x="872" y="214" width="214" height="110" rx="12" fill="#182242" stroke="#22c55e" stroke-width="2"/>
+            <text x="886" y="238" fill="#4ade80" font-size="11" font-weight="700">STRUCTURED RAG STORE</text>
+            <text x="886" y="259" fill="#e8eefc" font-size="14" font-weight="700">PostgreSQL Tables</text>
+            <text x="886" y="279" fill="#98a6cc" font-size="11">• financial_metrics (XBRL)</text>
+            <text x="886" y="295" fill="#98a6cc" font-size="11">• filing_metadata (10-K/10-Q)</text>
+            <text x="886" y="311" fill="#98a6cc" font-size="11">• ingestion_audit</text>
+          </g>
+
+          <g class="node-box" onclick="inspect('pgVector')">
+            <rect x="872" y="352" width="214" height="108" rx="12" fill="#182242" stroke="#f59e0b" stroke-width="2"/>
+            <text x="886" y="376" fill="#fcd34d" font-size="11" font-weight="700">SEMANTIC VECTOR RAG</text>
+            <text x="886" y="397" fill="#e8eefc" font-size="14" font-weight="700">pgvector (HNSW Index)</text>
+            <text x="886" y="417" fill="#98a6cc" font-size="11">• vector_store (cosine distance)</text>
+            <text x="886" y="433" fill="#98a6cc" font-size="11">• Metadata filter: fiscal_year</text>
+            <text x="886" y="449" fill="#98a6cc" font-size="11">• Direct SEC citation URLs</text>
+          </g>
+
+          <!-- ARROWS -->
+          <line x1="238" y1="110" x2="296" y2="110" stroke="#60a5fa" stroke-width="2" marker-end="url(#arrowBlue)"/>
+          <line x1="238" y1="236" x2="296" y2="236" stroke="#c084fc" stroke-width="2" marker-end="url(#arrowPurple)"/>
+          <line x1="238" y1="403" x2="296" y2="403" stroke="#fbbf24" stroke-width="2" marker-end="url(#arrowAmber)"/>
+
+          <line x1="534" y1="140" x2="564" y2="155" stroke="#4ade80" stroke-width="2" marker-end="url(#arrowGreen)"/>
+          <line x1="534" y1="232" x2="564" y2="215" stroke="#c084fc" stroke-width="2" marker-end="url(#arrowPurple)"/>
+          <line x1="534" y1="100" x2="864" y2="100" stroke="#60a5fa" stroke-width="2" marker-end="url(#arrowBlue)"/>
+
+          <line x1="688" y1="262" x2="688" y2="286" stroke="#4ade80" stroke-width="2" marker-end="url(#arrowGreen)"/>
+          <line x1="804" y1="336" x2="864" y2="282" stroke="#4ade80" stroke-width="2" marker-end="url(#arrowGreen)"/>
+          <line x1="804" y1="220" x2="864" y2="386" stroke="#fbbf24" stroke-width="2" marker-end="url(#arrowAmber)"/>
+
+          <line x1="534" y1="378" x2="864" y2="265" stroke="#fbbf24" stroke-width="2" marker-end="url(#arrowAmber)"/>
+          <line x1="534" y1="422" x2="864" y2="422" stroke="#fbbf24" stroke-width="2" marker-end="url(#arrowAmber)"/>
+        </svg>
+      </div>
+
+      <div id="inspectorBox" class="inspector">
+        <h3>Click any box above to see implementation details</h3>
+        <div>For example, click <strong>FinancialAiTools</strong>, <strong>Spring AI MCP Server</strong>, or <strong>pgvector (HNSW Index)</strong>.</div>
+      </div>
+    </section>
+
+    <!-- 2. WHAT KIND OF RAG IS USED? -->
+    <section class="card">
+      <span class="badge b-green">RAG ARCHITECTURE</span>
+      <h2>2. What Kind of RAG Is Used Here? — Hybrid Agentic RAG (SQL + Vector + Deterministic Math)</h2>
+      <p class="sub">Standard vector-only RAG fails on financial reports because splitting tables into text chunks loses row/column alignment and LLMs hallucinate arithmetic.</p>
+
+      <div class="grid-2">
+        <div class="compare-box">
+          <h3><span class="badge b-red">AVOIDED</span> Naive Vector-Only RAG</h3>
+          <ul>
+            <li>Converts entire 10-K PDF/HTML into text chunks and asks the LLM to read numbers out of paragraphs.</li>
+            <li>Chunk boundaries can split Revenue from Fiscal Year headers.</li>
+            <li>LLM tries to subtract/divide numbers in text → causes wrong YoY % and wrong EBITDA forecasts.</li>
+          </ul>
+        </div>
+        <div class="compare-box" style="border-color: rgba(34,197,94,0.45);">
+          <h3><span class="badge b-green">USED HERE</span> Hybrid Agentic RAG + Tool Calling</h3>
+          <ul>
+            <li><strong>Structured XBRL → PostgreSQL:</strong> Exact US-GAAP tags (<code>OperatingIncomeLoss</code>, <code>DepreciationDepletionAndAmortization</code>) stored as <code>NUMERIC(20,4)</code>.</li>
+            <li><strong>Deterministic Java Math:</strong> <code>FinancialCalculationService</code> computes YoY % (<code>+5.00%</code> / <code>-4.00%</code>) and <code>+10%</code> EBIT/EBITDA projections using <code>BigDecimal</code>.</li>
+            <li><strong>Semantic Vector RAG (<code>pgvector</code>):</strong> HNSW cosine index stores 1,800-char overlapping 10-K/10-Q narrative chunks with <code>fiscal_year</code> metadata filtering for qualitative questions (risks, MD&amp;A drivers).</li>
+            <li><strong>Agentic Routing (Spring AI <code>@Tool</code>):</strong> The LLM decides which tool(s) to call, combines the exact table + narrative citations, and never does math itself.</li>
+          </ul>
+        </div>
+      </div>
+    </section>
+
+    <!-- 3. WHAT KIND OF MCP IS USED? -->
+    <section class="card">
+      <span class="badge b-purple">MCP ARCHITECTURE</span>
+      <h2>3. What Kind of MCP Is Used Here? — Spring AI WebMVC MCP Server (HTTP / SSE)</h2>
+      <p class="sub">Model Context Protocol (MCP) standardizes how external AI assistants discover and call your backend tools securely.</p>
+
+      <table>
+        <thead>
+          <tr>
+            <th>Property</th>
+            <th>Implementation in This App</th>
+            <th>Why This Choice Matters for PROD</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><strong>MCP Role</strong></td>
+            <td><strong>MCP Server</strong> (<code>spring-ai-starter-mcp-server-webmvc</code>)</td>
+            <td>Turns your Spring Boot backend into a reusable financial tool server for any MCP-compatible AI client.</td>
+          </tr>
+          <tr>
+            <td><strong>Transport Type</strong></td>
+            <td><strong>HTTP + Server-Sent Events (SSE)</strong> at <code>/sse</code> &amp; <code>/mcp/</code></td>
+            <td>Unlike local-only <code>stdio</code> MCP servers, HTTP/SSE runs inside Docker/Nginx and supports remote clients in production.</td>
+          </tr>
+          <tr>
+            <td><strong>Tool Registration</strong></td>
+            <td><code>McpServerConfig</code> using <code>MethodToolCallbackProvider</code></td>
+            <td>Zero duplication: automatically publishes the exact same <code>@Tool</code> methods in <code>FinancialAiTools</code> used by the in-app chat.</td>
+          </tr>
+          <tr>
+            <td><strong>Exposed MCP Tools</strong></td>
+            <td><code>getAnnualFinancialMetrics</code>, <code>compareMetricYearOverYear</code>, <code>simulateGrowthForecast</code>, <code>searchSecFilingNarratives</code></td>
+            <td>External agents (Antigravity, Claude Desktop, Cursor) get the same zero-hallucination Tesla numbers &amp; SEC citations.</td>
+          </tr>
+        </tbody>
+      </table>
+    </section>
+  </div>
+
+  <script>
+    const DETAILS = {
+      angular: {
+        title: "Angular 19 Dashboard (frontend/)",
+        body: "Renders multi-year SEC tables with YoY +/- badges, ECharts trend/forecast visuals, the +10% EBIT/EBITDA What-If Simulator, Grounded AI Chat, and the Live Pipeline Trace tab. Served by Nginx in Docker (/api, /sse, /mcp proxied)."
+      },
+      mcpClient: {
+        title: "External MCP Clients (Antigravity, Claude Desktop, Cursor)",
+        body: "Any MCP-compatible client connects to http://localhost:8080/sse (or :4200/sse via Nginx) to list and execute Tesla financial tools directly without going through the Angular web UI."
+      },
+      secApi: {
+        title: "SEC EDGAR Official API (SecEdgarClient.java)",
+        body: "Calls data.sec.gov XBRL companyfacts + submissions JSON and 10-K/10-Q HTML documents with mandatory SEC User-Agent header and rate-limiting (min 150ms interval)."
+      },
+      chatService: {
+        title: "FinancialChatService (Spring AI ChatClient)",
+        body: "Uses strict zero-hallucination system instructions and binds FinancialAiTools via .defaultTools(). Also captures ChatExecutionContext tables, citations, and step-by-step timings for the UI diagram. Includes a Deterministic Fallback when LLM_API_KEY is unset."
+      },
+      mcpServer: {
+        title: "Spring AI MCP Server (McpServerConfig.java)",
+        body: "Powered by spring-ai-starter-mcp-server-webmvc and MethodToolCallbackProvider. Exposes all @Tool methods in FinancialAiTools over SSE (/sse) in SYNC mode."
+      },
+      aiTools: {
+        title: "FinancialAiTools (@Tool Registry)",
+        body: "Single shared registry of 4 Java @Tool methods used by BOTH the in-app ChatClient and the external MCP Server. Guarantees every client gets identical deterministic results."
+      },
+      calcEngine: {
+        title: "FinancialCalculationService (Deterministic Java Math)",
+        body: "Uses BigDecimal (HALF_UP) against PostgreSQL records. Computes exact signed YoY % (+5.00% growth / -4.00% decline) and multi-year EBIT & EBITDA projections under +10% growth assumptions."
+      },
+      ingestion: {
+        title: "FinancialIngestionService + SecXbrlParser + NarrativeChunker",
+        body: "Parses 350-375 day 10-K XBRL facts into financial_metrics (deriving EBITDA = EBIT + D&A and FCF = OCF - CapEx), and chunks 10-K HTML into 1,800-char overlapping pgvector embeddings."
+      },
+      llm: {
+        title: "Cloud LLM & Embedding Model",
+        body: "OpenAI-compatible Spring AI starter (works with OpenAI, Gemini OpenAI endpoint, Groq, or Ollama). Handles intent routing, tool selection, embeddings (1536 dims), and natural-language synthesis."
+      },
+      pgSql: {
+        title: "PostgreSQL 16 Structured Tables (Flyway V1)",
+        body: "Canonical source of truth for Tesla numbers: filing_metadata, financial_metrics (UNIQUE fiscal_year + fiscal_period + metric_code), and ingestion_audit."
+      },
+      pgVector: {
+        title: "pgvector HNSW Vector Store",
+        body: "Stores embedded 10-K/10-Q narrative chunks with metadata (fiscal_year, form_type, accession_number, source_url) for semantic similarity search with cosine distance."
+      }
+    };
+
+    function inspect(key) {
+      const info = DETAILS[key];
+      if (!info) return;
+      document.getElementById('inspectorBox').innerHTML =
+        `<h3>${info.title}</h3><div>${info.body}</div>`;
+    }
+  </script>
+</body>
+</html>
