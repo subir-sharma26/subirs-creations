@@ -225,7 +225,8 @@
         <a href="#ch4">Ch 4. Compose &amp; Cloud Blueprints</a>
         <a href="#ch5">Ch 5. GitHub Actions CI/CD</a>
         <a href="#ch6">Ch 6. Agents &amp; Interactive Flows</a>
-        <a href="#ch7">Ch 7. Production &amp; Rollback Runbook</a>
+        <a href="#ch7">Ch 7. Point 2: PaaS (Render &amp; Railway)</a>
+        <a href="#ch8">Ch 8. Point 3: GHCR &amp; PROD VM</a>
       </nav>
 
       <div class="toc-link-box">
@@ -540,12 +541,127 @@
         </ul>
       </section>
 
-      <!-- CHAPTER 7 -->
+      <!-- CHAPTER 7: POINT 2 - PAAS AUTO-DEPLOY (RENDER & RAILWAY) -->
       <section class="chapter" id="ch7">
-        <div class="chap-num">Chapter 7</div>
-        <h2>Production Launch &amp; Rollback Playbook</h2>
+        <div class="chap-num">Chapter 7 · Deployment Path 2</div>
+        <h2>PaaS Auto-Deploy from GitHub (Render &amp; Railway)</h2>
+        <p>
+          If you do not want to manage a Linux virtual machine, <strong>PaaS providers (Render and Railway)</strong> connect directly to
+          <code>https://github.com/subir-sharma26/subirs-creations</code>, build your Dockerfiles in the cloud, provision PostgreSQL, and give you instant HTTPS URLs.
+        </p>
 
-        <h3>A. First-Time Production Launch (VM with GHCR Images)</h3>
+        <div class="diagram-box">
+          <svg viewBox="0 0 920 175" xmlns="http://www.w3.org/2000/svg">
+            <defs>
+              <marker id="arrP2" markerWidth="9" markerHeight="9" refX="8" refY="3" orient="auto">
+                <path d="M0,0 L0,6 L9,3 z" fill="#4ade80" />
+              </marker>
+            </defs>
+            <rect x="14" y="34" width="185" height="106" rx="12" fill="#1a2238" stroke="#ff6d5a" stroke-width="2"/>
+            <text x="28" y="58" fill="#ff6d5a" font-size="10" font-weight="800">1. GIT PUSH</text>
+            <text x="28" y="80" fill="#eef2ff" font-size="13" font-weight="700">GitHub (main)</text>
+            <text x="28" y="100" fill="#a1aecf" font-size="11">render.yaml +</text>
+            <text x="28" y="116" fill="#a1aecf" font-size="11">CI tests pass</text>
+
+            <rect x="245" y="34" width="215" height="106" rx="12" fill="#1a2238" stroke="#a855f7" stroke-width="2"/>
+            <text x="259" y="58" fill="#d8b4fe" font-size="10" font-weight="800">2. PAAS BUILDER</text>
+            <text x="259" y="80" fill="#eef2ff" font-size="13" font-weight="700">Render / Railway</text>
+            <text x="259" y="100" fill="#a1aecf" font-size="11">Builds backend/Dockerfile</text>
+            <text x="259" y="116" fill="#a1aecf" font-size="11">&amp; frontend/Dockerfile</text>
+
+            <rect x="506" y="34" width="185" height="106" rx="12" fill="#1a2238" stroke="#3b82f6" stroke-width="2"/>
+            <text x="520" y="58" fill="#93c5fd" font-size="10" font-weight="800">3. MANAGED DB</text>
+            <text x="520" y="80" fill="#eef2ff" font-size="13" font-weight="700">PostgreSQL + vector</text>
+            <text x="520" y="100" fill="#a1aecf" font-size="11">Flyway V1 runs</text>
+            <text x="520" y="116" fill="#a1aecf" font-size="11">automatically on boot</text>
+
+            <rect x="736" y="34" width="170" height="106" rx="12" fill="#1a2238" stroke="#22c55e" stroke-width="2"/>
+            <text x="750" y="58" fill="#4ade80" font-size="10" font-weight="800">4. LIVE HTTPS</text>
+            <text x="750" y="80" fill="#eef2ff" font-size="13" font-weight="700">Public App URL</text>
+            <text x="750" y="100" fill="#a1aecf" font-size="11">BACKEND_URL wired</text>
+            <text x="750" y="116" fill="#4ade80" font-size="11">Auto-TLS enabled</text>
+
+            <line x1="199" y1="87" x2="237" y2="87" stroke="#4ade80" stroke-width="2" marker-end="url(#arrP2)"/>
+            <line x1="460" y1="87" x2="498" y2="87" stroke="#4ade80" stroke-width="2" marker-end="url(#arrP2)"/>
+            <line x1="691" y1="87" x2="728" y2="87" stroke="#4ade80" stroke-width="2" marker-end="url(#arrP2)"/>
+          </svg>
+        </div>
+
+        <h3>Option 2A: Step-by-Step on Render (Using <code>render.yaml</code>)</h3>
+        <ol>
+          <li>Open Render Dashboard -> <strong>New +</strong> -> <strong>Blueprint</strong> -> select <code>subir-sharma26/subirs-creations</code>.</li>
+          <li>Render reads <code>render.yaml</code> and creates three resources: <code>tesla-fin-db</code>, <code>tesla-fin-backend</code>, and <code>tesla-fin-frontend</code>.</li>
+          <li>When prompted for <code>LLM_API_KEY</code> (marked <code>sync: false</code>), enter your OpenAI/Gemini key (or <code>demo-key-not-configured</code> for Deterministic Mode).</li>
+          <li>Confirm your Render PostgreSQL plan enables the <code>vector</code> extension (required by <code>V1__init_financial_schema.sql</code>).</li>
+          <li><strong>Connect GitHub Actions Auto-Deploy:</strong> In Render -> <code>tesla-fin-backend</code> -> <strong>Settings -> Deploy Hook</strong>, copy the URL and save it in GitHub Secrets as <code>RENDER_DEPLOY_HOOK_URL</code>. Now <code>deploy-prod</code> in <code>.github/workflows/ci.yml</code> triggers Render automatically after CI tests pass!</li>
+        </ol>
+
+        <h3>Option 2B: Step-by-Step on Railway (Using <code>pgvector</code> + Dockerfiles)</h3>
+        <ol>
+          <li>Create a new Railway project -> <strong>Deploy from GitHub repo</strong> -> select <code>subir-sharma26/subirs-creations</code>.</li>
+          <li>Add a <strong>pgvector</strong> PostgreSQL database template (<code>pgvector/pgvector:pg16</code>).</li>
+          <li>Add Service <code>backend</code> with root Dockerfile <code>backend/Dockerfile</code> and variables:
+            <code>SPRING_PROFILES_ACTIVE=prod</code>, <code>DB_HOST</code>, <code>DB_PORT</code>, <code>DB_NAME</code>, <code>DB_USER</code>, <code>DB_PASSWORD</code>, <code>LLM_API_KEY</code>, <code>SEC_USER_AGENT</code>.</li>
+          <li>Add Service <code>frontend</code> with root Dockerfile <code>frontend/Dockerfile</code> and set <code>BACKEND_URL=http://${{backend.RAILWAY_PRIVATE_DOMAIN}}:8080</code>.</li>
+          <li>Generate a public domain on the <code>frontend</code> service and click <strong>Sync SEC EDGAR Data</strong> in the UI.</li>
+        </ol>
+      </section>
+
+      <!-- CHAPTER 8: POINT 3 - GHCR AUTO-PUBLISH & PROD VM DEPLOYMENT -->
+      <section class="chapter" id="ch8">
+        <div class="chap-num">Chapter 8 · Deployment Path 3</div>
+        <h2>Auto-Publishing to GitHub Container Registry (<code>ghcr.io</code>) &amp; PROD VM Playbook</h2>
+        <p>
+          In enterprise production, servers should <strong>never compile source code</strong>. Instead, GitHub Actions builds and verifies your containers once,
+          pushes immutable images to <strong>GitHub Container Registry (<code>ghcr.io</code>)</strong>, and any production server pulls those exact images in seconds via <code>docker-compose.prod.yml</code>.
+        </p>
+
+        <div class="diagram-box">
+          <svg viewBox="0 0 920 175" xmlns="http://www.w3.org/2000/svg">
+            <defs>
+              <marker id="arrP3" markerWidth="9" markerHeight="9" refX="8" refY="3" orient="auto">
+                <path d="M0,0 L0,6 L9,3 z" fill="#c084fc" />
+              </marker>
+            </defs>
+            <rect x="14" y="34" width="205" height="106" rx="12" fill="#1a2238" stroke="#3b82f6" stroke-width="2"/>
+            <text x="28" y="58" fill="#93c5fd" font-size="10" font-weight="800">1. CI GATE PASSED</text>
+            <text x="28" y="80" fill="#eef2ff" font-size="13" font-weight="700">backend + frontend</text>
+            <text x="28" y="100" fill="#a1aecf" font-size="11">7 Maven tests + ng build</text>
+            <text x="28" y="116" fill="#a1aecf" font-size="11">+ Karma ChromeHeadless</text>
+
+            <rect x="255" y="34" width="230" height="106" rx="12" fill="#1a2238" stroke="#a855f7" stroke-width="2"/>
+            <text x="269" y="58" fill="#d8b4fe" font-size="10" font-weight="800">2. PUBLISH-GHCR JOB</text>
+            <text x="269" y="80" fill="#eef2ff" font-size="13" font-weight="700">docker/build-push-action</text>
+            <text x="269" y="100" fill="#a1aecf" font-size="11">Auth: secrets.GITHUB_TOKEN</text>
+            <text x="269" y="116" fill="#a1aecf" font-size="11">Tags: :latest &amp; :&lt;git-sha&gt;</text>
+
+            <rect x="522" y="34" width="180" height="106" rx="12" fill="#1a2238" stroke="#f59e0b" stroke-width="2"/>
+            <text x="536" y="58" fill="#fcd34d" font-size="10" font-weight="800">3. REGISTRY</text>
+            <text x="536" y="80" fill="#eef2ff" font-size="13" font-weight="700">ghcr.io Packages</text>
+            <text x="536" y="100" fill="#a1aecf" font-size="11">tesla-fin-ai-backend</text>
+            <text x="536" y="116" fill="#a1aecf" font-size="11">tesla-fin-ai-frontend</text>
+
+            <rect x="738" y="34" width="168" height="106" rx="12" fill="#1a2238" stroke="#22c55e" stroke-width="2"/>
+            <text x="752" y="58" fill="#4ade80" font-size="10" font-weight="800">4. PROD VM PULL</text>
+            <text x="752" y="80" fill="#eef2ff" font-size="13" font-weight="700">compose.prod.yml</text>
+            <text x="752" y="100" fill="#a1aecf" font-size="11">Zero build on host</text>
+            <text x="752" y="116" fill="#4ade80" font-size="11">SHA Rollback ready</text>
+
+            <line x1="219" y1="87" x2="247" y2="87" stroke="#c084fc" stroke-width="2" marker-end="url(#arrP3)"/>
+            <line x1="485" y1="87" x2="514" y2="87" stroke="#c084fc" stroke-width="2" marker-end="url(#arrP3)"/>
+            <line x1="702" y1="87" x2="730" y2="87" stroke="#c084fc" stroke-width="2" marker-end="url(#arrP3)"/>
+          </svg>
+        </div>
+
+        <h3>A. How GHCR Publishing Works in <code>.github/workflows/ci.yml</code></h3>
+        <ol>
+          <li><code>permissions: packages: write</code> grants the workflow's built-in <code>GITHUB_TOKEN</code> permission to push containers to <code>ghcr.io</code>—no extra registry password needed.</li>
+          <li><code>docker/login-action@v3</code> authenticates to <code>ghcr.io</code> as <code>github.actor</code>.</li>
+          <li><code>docker/build-push-action@v6</code> builds both <code>./backend</code> and <code>./frontend</code> using GitHub Actions layer cache (<code>cache-from: type=gha</code>) and tags each image with both <code>:latest</code> and the immutable <code>:${{ github.sha }}</code>.</li>
+          <li>On GitHub -> <strong>Packages</strong>, set package visibility to <strong>Public</strong> (or use <code>docker login ghcr.io</code> with a <code>read:packages</code> PAT on private servers).</li>
+        </ol>
+
+        <h3>B. Production Server Launch (Pull-Only with <code>docker-compose.prod.yml</code>)</h3>
         <pre>git clone https://github.com/subir-sharma26/subirs-creations.git
 cd subirs-creations
 cp .env.example .env
@@ -553,17 +669,15 @@ cp .env.example .env
 docker compose -f docker-compose.prod.yml pull
 docker compose -f docker-compose.prod.yml up -d --wait</pre>
 
-        <h3>B. Verifying a Live Deployment</h3>
+        <h3>C. Verifying &amp; Instant Rollback</h3>
         <ol>
-          <li>Check container health: <code>docker compose ps</code> (all services <code>healthy</code>).</li>
+          <li>Check container health: <code>docker compose -f docker-compose.prod.yml ps</code> (all services <code>healthy</code>).</li>
           <li>Verify Spring Boot probe: <code>GET /actuator/health</code> returns <code>{"status":"UP"}</code>.</li>
-          <li>Open the Angular UI, click <strong>Sync SEC EDGAR Data</strong>, and verify Tesla metrics populate from SEC EDGAR.</li>
-          <li>Test the What-If simulator (<code>10%</code> growth) and check the <strong>AI Architecture &amp; Pipeline Diagram</strong> tab.</li>
+          <li>Open the Angular UI, click <strong>Sync SEC EDGAR Data</strong>, test the <code>10%</code> What-If simulator, and inspect the <strong>AI Architecture &amp; Pipeline Diagram</strong> tab.</li>
         </ol>
 
-        <h3>C. Instant Rollback (Commit-SHA Pinning)</h3>
         <div class="callout callout-green">
-          <strong>Zero-Rebuild Rollback</strong>
+          <strong>Zero-Rebuild Rollback (Commit-SHA Pinning)</strong>
           Because <code>publish-ghcr</code> tags every release with <code>:&lt;github.sha&gt;</code>, you never need to recompile old code to roll back. Simply replace <code>:latest</code> with the last known good SHA tag in <code>docker-compose.prod.yml</code> and run <code>docker compose -f docker-compose.prod.yml up -d</code>.
         </div>
       </section>
