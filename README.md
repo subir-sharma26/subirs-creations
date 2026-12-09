@@ -28,7 +28,7 @@ LLMs are great at reading 10-K narratives and explaining trends, **but they shou
 
 ---
 
-## Option 1: Quick Start with Docker Compose (Recommended for PROD & All-in-One)
+## Option 1: Quick Start with Docker Compose (Local Build)
 
 1. Copy `.env.example` to `.env` and set your `LLM_API_KEY` and `SEC_USER_AGENT`:
    ```bash
@@ -44,6 +44,30 @@ LLMs are great at reading 10-K narratives and explaining trends, **but they shou
    - **Health Check**: `http://localhost:8080/actuator/health`
    - **MCP SSE Endpoint**: `http://localhost:8080/sse` (or `http://localhost:4200/sse` through Nginx)
 4. Click **"Sync SEC EDGAR Data"** in the top banner to ingest Tesla's official filings.
+
+---
+
+## Option 1B: Deploy to PROD Using Pre-Built GHCR Images (GitHub Actions CD)
+
+Every push to `main` triggers [ci.yml](.github/workflows/ci.yml), which runs backend/frontend checks and publishes Docker images to **GitHub Container Registry (`ghcr.io`)**:
+- `ghcr.io/subir-sharma26/tesla-fin-ai-backend:latest`
+- `ghcr.io/subir-sharma26/tesla-fin-ai-frontend:latest`
+
+On any Linux PROD VM with Docker:
+```bash
+git clone https://github.com/subir-sharma26/subirs-creations.git
+cd subirs-creations
+cp .env.example .env   # set a strong DB_PASSWORD, LLM_API_KEY, SEC_USER_AGENT
+docker compose -f docker-compose.prod.yml pull
+docker compose -f docker-compose.prod.yml up -d
+```
+
+---
+
+## Option 1C: Auto-Deploy from GitHub on Render / Railway (PaaS)
+
+- **Render Blueprint:** Connect `subir-sharma26/subirs-creations` in Render -> **New Blueprint Instance** -> Render reads `render.yaml` (`tesla-fin-db`, `tesla-fin-backend`, `tesla-fin-frontend`). Ensure `pgvector` extension (`vector`) is supported on your selected Render Postgres plan.
+- **Railway:** Create a project from `subir-sharma26/subirs-creations`, add the `pgvector/pgvector:pg16` database template, deploy `backend/Dockerfile` (`SPRING_PROFILES_ACTIVE=prod`, `DB_*`, `LLM_API_KEY`, `SEC_USER_AGENT`), and deploy `frontend/Dockerfile` with `BACKEND_URL=http://${{tesla-fin-backend.RAILWAY_PRIVATE_DOMAIN}}:8080`.
 
 ---
 

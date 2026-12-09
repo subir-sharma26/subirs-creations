@@ -1,0 +1,61 @@
+databases:
+  - name: tesla-fin-db
+    databaseName: tesla_fin_ai
+    user: postgres
+    plan: free
+
+services:
+  - type: web
+    name: tesla-fin-backend
+    runtime: docker
+    dockerfilePath: ./backend/Dockerfile
+    dockerContext: ./backend
+    plan: free
+    healthCheckPath: /actuator/health
+    envVars:
+      - key: SPRING_PROFILES_ACTIVE
+        value: prod
+      - key: DB_HOST
+        fromDatabase:
+          name: tesla-fin-db
+          property: host
+      - key: DB_PORT
+        fromDatabase:
+          name: tesla-fin-db
+          property: port
+      - key: DB_NAME
+        fromDatabase:
+          name: tesla-fin-db
+          property: database
+      - key: DB_USER
+        fromDatabase:
+          name: tesla-fin-db
+          property: user
+      - key: DB_PASSWORD
+        fromDatabase:
+          name: tesla-fin-db
+          property: password
+      - key: LLM_API_KEY
+        sync: false
+      - key: LLM_BASE_URL
+        value: https://api.openai.com
+      - key: LLM_MODEL
+        value: gpt-4o-mini
+      - key: LLM_EMBEDDING_MODEL
+        value: text-embedding-3-small
+      - key: SEC_USER_AGENT
+        value: TeslaFinAI/1.0 (contact@teslafin.local)
+
+  - type: web
+    name: tesla-fin-frontend
+    runtime: docker
+    dockerfilePath: ./frontend/Dockerfile
+    dockerContext: ./frontend
+    plan: free
+    envVars:
+      - key: BACKEND_URL
+        fromService:
+          type: web
+          name: tesla-fin-backend
+          property: hostport
+        # Note: if using public URL instead of Render private network, set https://<backend-app>.onrender.com
