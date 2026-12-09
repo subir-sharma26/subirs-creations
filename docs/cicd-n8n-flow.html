@@ -1,0 +1,451 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Tesla Financial AI — n8n-Style CI/CD Visual Workflow</title>
+  <style>
+    :root {
+      --bg: #11131a;
+      --canvas-dot: #262b38;
+      --panel: #191d28;
+      --node-bg: #202534;
+      --border: #32394e;
+      --text: #eef2ff;
+      --muted: #9aa5c4;
+      --orange: #ff6d5a; /* n8n signature accent */
+      --blue: #3b82f6;
+      --green: #22c55e;
+      --purple: #a855f7;
+      --amber: #f59e0b;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      height: 100vh;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+
+    /* Top n8n-style Toolbar */
+    .toolbar {
+      height: 58px;
+      background: var(--panel);
+      border-bottom: 1px solid var(--border);
+      padding: 0 20px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      flex-shrink: 0;
+    }
+    .brand { display: flex; align-items: center; gap: 12px; }
+    .brand-dot {
+      width: 30px; height: 30px; border-radius: 8px;
+      background: linear-gradient(135deg, var(--orange), #f59e0b);
+      display: grid; place-items: center; font-weight: 800; font-size: 13px; color: #fff;
+    }
+    .brand h1 { margin: 0; font-size: 15px; }
+    .brand span { font-size: 12px; color: var(--muted); }
+    .actions { display: flex; align-items: center; gap: 10px; }
+    .btn {
+      border: 1px solid var(--border);
+      background: var(--node-bg);
+      color: var(--text);
+      border-radius: 8px;
+      padding: 8px 14px;
+      font-size: 12.5px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.15s;
+    }
+    .btn:hover { border-color: var(--orange); }
+    .btn-exec {
+      background: var(--orange);
+      border-color: var(--orange);
+      color: #fff;
+    }
+    .btn-exec:hover { background: #e85b49; }
+
+    /* Main Split: Dot-Grid Canvas + Node Inspector */
+    .workspace {
+      flex: 1;
+      display: grid;
+      grid-template-columns: 1fr 370px;
+      min-height: 0;
+    }
+    @media (max-width: 980px) {
+      .workspace { grid-template-columns: 1fr; grid-template-rows: 1fr 290px; }
+    }
+
+    .canvas-scroll {
+      position: relative;
+      overflow: auto;
+      background-color: var(--bg);
+      background-image: radial-gradient(var(--canvas-dot) 1.3px, transparent 1.3px);
+      background-size: 22px 22px;
+      padding: 28px;
+    }
+
+    .workflow-stage {
+      position: relative;
+      width: 1120px;
+      height: 500px;
+      margin: 12px auto;
+    }
+
+    svg.wires {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+    }
+
+    .wire {
+      fill: none;
+      stroke: #4b5573;
+      stroke-width: 2.6;
+      transition: stroke 0.25s;
+    }
+    .wire.active {
+      stroke: var(--green);
+      stroke-dasharray: 8 6;
+      animation: dashFlow 0.8s linear infinite;
+    }
+    @keyframes dashFlow {
+      to { stroke-dashoffset: -14; }
+    }
+
+    /* n8n Workflow Node Card */
+    .n8n-node {
+      position: absolute;
+      width: 215px;
+      background: var(--node-bg);
+      border: 2px solid var(--border);
+      border-radius: 14px;
+      padding: 12px 14px;
+      cursor: pointer;
+      box-shadow: 0 10px 25px rgba(0,0,0,0.35);
+      transition: transform 0.15s, border-color 0.2s, box-shadow 0.2s;
+      user-select: none;
+    }
+    .n8n-node:hover { transform: translateY(-2px); border-color: #64748b; }
+    .n8n-node.selected { border-color: var(--orange); box-shadow: 0 0 0 3px rgba(255,109,90,0.22); }
+    .n8n-node.running { border-color: var(--amber); box-shadow: 0 0 0 3px rgba(245,158,11,0.25); }
+    .n8n-node.done { border-color: var(--green); }
+
+    .node-head { display: flex; align-items: center; gap: 10px; margin-bottom: 8px; }
+    .node-icon {
+      width: 34px; height: 34px; border-radius: 10px;
+      display: grid; place-items: center; font-size: 16px; flex-shrink: 0;
+    }
+    .ico-trigger { background: rgba(255,109,90,0.18); color: var(--orange); }
+    .ico-ci { background: rgba(59,130,246,0.18); color: #60a5fa; }
+    .ico-docker { background: rgba(168,85,247,0.18); color: #c084fc; }
+    .ico-cd { background: rgba(34,197,94,0.18); color: #4ade80; }
+    .ico-health { background: rgba(245,158,11,0.18); color: #fbbf24; }
+
+    .node-title { font-size: 13px; font-weight: 700; line-height: 1.25; }
+    .node-sub { font-size: 11px; color: var(--muted); }
+    .node-footer {
+      display: flex; justify-content: space-between; align-items: center;
+      margin-top: 8px; padding-top: 7px; border-top: 1px solid rgba(255,255,255,0.06);
+      font-size: 10.5px; color: var(--muted);
+    }
+    .status-pill {
+      padding: 2px 7px; border-radius: 999px; font-weight: 700; font-size: 10px;
+      background: rgba(148,163,184,0.16); color: #cbd5e1;
+    }
+    .status-running { background: rgba(245,158,11,0.2); color: #fcd34d; }
+    .status-done { background: rgba(34,197,94,0.2); color: #4ade80; }
+
+    /* Port handles */
+    .port-in, .port-out {
+      position: absolute; top: 50%; transform: translateY(-50%);
+      width: 11px; height: 11px; border-radius: 999px;
+      background: #64748b; border: 2px solid var(--bg);
+    }
+    .port-in { left: -6px; }
+    .port-out { right: -6px; }
+
+    /* Right Inspector Drawer */
+    .inspector {
+      background: var(--panel);
+      border-left: 1px solid var(--border);
+      padding: 18px 20px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+    .inspector h2 { margin: 0; font-size: 16px; }
+    .meta-badge {
+      display: inline-block; padding: 3px 9px; border-radius: 999px;
+      font-size: 11px; font-weight: 700; background: rgba(255,109,90,0.16); color: var(--orange);
+    }
+    .section-box {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 12px;
+      font-size: 12.5px;
+    }
+    .section-box h4 { margin: 0 0 6px; font-size: 11.5px; text-transform: uppercase; color: var(--muted); letter-spacing: 0.04em; }
+    pre {
+      margin: 0;
+      white-space: pre-wrap;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 11.5px;
+      color: #93c5fd;
+    }
+  </style>
+</head>
+<body>
+  <header class="toolbar">
+    <div class="brand">
+      <div class="brand-dot">CI</div>
+      <div>
+        <h1>Tesla Financial AI — CI/CD Workflow Canvas</h1>
+        <span>GitHub Actions (.github/workflows/ci.yml) → GHCR → PROD Deploy</span>
+      </div>
+    </div>
+    <div class="actions">
+      <button class="btn" onclick="resetRun()">Reset</button>
+      <button class="btn btn-exec" onclick="executeWorkflow()">▶ Execute Workflow Simulation</button>
+    </div>
+  </header>
+
+  <div class="workspace">
+    <div class="canvas-scroll">
+      <div class="workflow-stage">
+        <!-- Curved n8n Bezier Connectors -->
+        <svg class="wires" viewBox="0 0 1120 500">
+          <!-- Trigger -> Backend CI -->
+          <path id="w-t-be" class="wire" d="M 245 245 C 285 245, 285 130, 325 130" />
+          <!-- Trigger -> Frontend CI -->
+          <path id="w-t-fe" class="wire" d="M 245 245 C 285 245, 285 360, 325 360" />
+          <!-- Backend CI -> GHCR -->
+          <path id="w-be-ghcr" class="wire" d="M 540 130 C 585 130, 585 245, 625 245" />
+          <!-- Frontend CI -> GHCR -->
+          <path id="w-fe-ghcr" class="wire" d="M 540 360 C 585 360, 585 245, 625 245" />
+          <!-- GHCR -> Deploy -->
+          <path id="w-ghcr-cd" class="wire" d="M 840 245 C 865 245, 865 245, 890 245" />
+        </svg>
+
+        <!-- Node 1: Git Push Trigger -->
+        <div id="node-trigger" class="n8n-node selected" style="left: 30px; top: 192px;" onclick="selectNode('trigger')">
+          <div class="port-out"></div>
+          <div class="node-head">
+            <div class="node-icon ico-trigger">⚡</div>
+            <div>
+              <div class="node-title">GitHub Trigger</div>
+              <div class="node-sub">push: main / PR</div>
+            </div>
+          </div>
+          <div class="node-footer">
+            <span>on.push / pull_request</span>
+            <span class="status-pill" id="st-trigger">IDLE</span>
+          </div>
+        </div>
+
+        <!-- Node 2A: Backend CI -->
+        <div id="node-backend" class="n8n-node" style="left: 325px; top: 75px;" onclick="selectNode('backend')">
+          <div class="port-in"></div>
+          <div class="port-out"></div>
+          <div class="node-head">
+            <div class="node-icon ico-ci">☕</div>
+            <div>
+              <div class="node-title">Backend CI (Java 21)</div>
+              <div class="node-sub">mvn -B test</div>
+            </div>
+          </div>
+          <div class="node-footer">
+            <span>7 JUnit / WebMvc tests</span>
+            <span class="status-pill" id="st-backend">IDLE</span>
+          </div>
+        </div>
+
+        <!-- Node 2B: Frontend CI -->
+        <div id="node-frontend" class="n8n-node" style="left: 325px; top: 305px;" onclick="selectNode('frontend')">
+          <div class="port-in"></div>
+          <div class="port-out"></div>
+          <div class="node-head">
+            <div class="node-icon ico-ci">🅰️</div>
+            <div>
+              <div class="node-title">Frontend CI (Angular)</div>
+              <div class="node-sub">ng build + ng test</div>
+            </div>
+          </div>
+          <div class="node-footer">
+            <span>ChromeHeadless Karma</span>
+            <span class="status-pill" id="st-frontend">IDLE</span>
+          </div>
+        </div>
+
+        <!-- Node 3: Publish GHCR -->
+        <div id="node-ghcr" class="n8n-node" style="left: 625px; top: 192px;" onclick="selectNode('ghcr')">
+          <div class="port-in"></div>
+          <div class="port-out"></div>
+          <div class="node-head">
+            <div class="node-icon ico-docker">🐳</div>
+            <div>
+              <div class="node-title">Build &amp; Push GHCR</div>
+              <div class="node-sub">ghcr.io/subir-sharma26</div>
+            </div>
+          </div>
+          <div class="node-footer">
+            <span>main branch gate</span>
+            <span class="status-pill" id="st-ghcr">IDLE</span>
+          </div>
+        </div>
+
+        <!-- Node 4: CD Deploy -->
+        <div id="node-deploy" class="n8n-node" style="left: 890px; top: 192px;" onclick="selectNode('deploy')">
+          <div class="port-in"></div>
+          <div class="node-head">
+            <div class="node-icon ico-cd">🚀</div>
+            <div>
+              <div class="node-title">PROD Deploy &amp; Verify</div>
+              <div class="node-sub">Render / PROD VM</div>
+            </div>
+          </div>
+          <div class="node-footer">
+            <span>/actuator/health = UP</span>
+            <span class="status-pill" id="st-deploy">IDLE</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Right Inspector -->
+    <aside class="inspector" id="inspectorPanel"></aside>
+  </div>
+
+  <script>
+    const NODES = {
+      trigger: {
+        badge: 'TRIGGER NODE',
+        title: '1. GitHub Push / PR Trigger',
+        why: 'Starts the pipeline automatically whenever you push to main (or open a pull request) via git MCP or CLI.',
+        config: `on:\n  push:\n    branches: [ main ]\n  pull_request:\n    branches: [ main ]\n  workflow_dispatch:`,
+        outputs: 'Passes commit SHA, actor, and branch ref in parallel to Backend CI and Frontend CI.'
+      },
+      backend: {
+        badge: 'CI JOB (PARALLEL)',
+        title: '2A. Backend CI — Java 21 + Maven',
+        why: 'Verifies BigDecimal YoY math, EBIT/EBITDA projections, SEC XBRL parser, and ChatController REST validation before any Docker image can be published.',
+        config: `uses: actions/setup-java@v4\njava-version: '21'\nrun: mvn -B test`,
+        outputs: '7/7 tests pass (FinancialCalculationServiceTest, SecXbrlParserTest, ChatControllerTest).'
+      },
+      frontend: {
+        badge: 'CI JOB (PARALLEL)',
+        title: '2B. Frontend CI — Angular 19',
+        why: 'Guarantees strict TypeScript compilation, production bundle generation, and Jasmine unit specs pass in ChromeHeadless.',
+        config: `npm ci\nnpm run build\nnpx ng test --watch=false --browsers=ChromeHeadless`,
+        outputs: 'dist/tesla-fin-ai-frontend bundle verified + 2/2 Jasmine specs pass.'
+      },
+      ghcr: {
+        badge: 'CD REGISTRY NODE',
+        title: '3. Buildx & Push to GHCR',
+        why: 'Runs only on push to main after both CI jobs succeed. Builds multi-stage Docker images and publishes :latest and :<sha> tags to ghcr.io.',
+        config: `if: github.event_name == 'push' && github.ref == 'refs/heads/main'\nregistry: ghcr.io\ntags:\n  - ghcr.io/subir-sharma26/tesla-fin-ai-backend:latest\n  - ghcr.io/subir-sharma26/tesla-fin-ai-frontend:latest`,
+        outputs: 'Immutable container artifacts cached with GHA layers and ready for PROD pull.'
+      },
+      deploy: {
+        badge: 'CD DEPLOY NODE',
+        title: '4. PROD Deployment & Health Check',
+        why: 'Triggers Render Deploy Hook (when RENDER_DEPLOY_HOOK_URL secret is set) or makes images ready for docker-compose.prod.yml pull + /actuator/health verification.',
+        config: `# Render webhook (if configured):\ncurl -fsSL -X POST "$RENDER_DEPLOY_HOOK_URL"\n\n# Or PROD VM:\ndocker compose -f docker-compose.prod.yml pull\ndocker compose -f docker-compose.prod.yml up -d --wait`,
+        outputs: 'Live Angular UI (:4200/:80), Spring Boot API (:8080), MCP (/sse), and pgvector DB running healthy.'
+      }
+    };
+
+    let timers = [];
+
+    function selectNode(id) {
+      document.querySelectorAll('.n8n-node').forEach(n => n.classList.remove('selected'));
+      document.getElementById('node-' + id).classList.add('selected');
+      const d = NODES[id];
+      document.getElementById('inspectorPanel').innerHTML = `
+        <div><span class="meta-badge">${d.badge}</span></div>
+        <h2>${d.title}</h2>
+        <div class="section-box">
+          <h4>Why This Step Exists</h4>
+          <div>${d.why}</div>
+        </div>
+        <div class="section-box">
+          <h4>Workflow Definition</h4>
+          <pre>${d.config}</pre>
+        </div>
+        <div class="section-box">
+          <h4>Verified Output</h4>
+          <div>${d.outputs}</div>
+        </div>
+      `;
+    }
+
+    function setNodeState(id, state, label) {
+      const el = document.getElementById('node-' + id);
+      const pill = document.getElementById('st-' + id);
+      el.classList.remove('running', 'done');
+      pill.classList.remove('status-running', 'status-done');
+      if (state === 'running') {
+        el.classList.add('running');
+        pill.classList.add('status-running');
+      } else if (state === 'done') {
+        el.classList.add('done');
+        pill.classList.add('status-done');
+      }
+      pill.textContent = label;
+    }
+
+    function resetRun() {
+      timers.forEach(clearTimeout);
+      timers = [];
+      ['trigger', 'backend', 'frontend', 'ghcr', 'deploy'].forEach(id => setNodeState(id, 'idle', 'IDLE'));
+      document.querySelectorAll('.wire').forEach(w => w.classList.remove('active'));
+    }
+
+    function executeWorkflow() {
+      resetRun();
+      setNodeState('trigger', 'done', 'FIRED');
+      selectNode('trigger');
+      document.getElementById('w-t-be').classList.add('active');
+      document.getElementById('w-t-fe').classList.add('active');
+
+      timers.push(setTimeout(() => {
+        setNodeState('backend', 'running', 'TESTING...');
+        setNodeState('frontend', 'running', 'BUILDING...');
+        selectNode('backend');
+      }, 650));
+
+      timers.push(setTimeout(() => {
+        setNodeState('backend', 'done', '7/7 PASS');
+        setNodeState('frontend', 'done', '2/2 PASS');
+        document.getElementById('w-be-ghcr').classList.add('active');
+        document.getElementById('w-fe-ghcr').classList.add('active');
+        setNodeState('ghcr', 'running', 'PUSHING...');
+        selectNode('ghcr');
+      }, 2100));
+
+      timers.push(setTimeout(() => {
+        setNodeState('ghcr', 'done', 'PUBLISHED');
+        document.getElementById('w-ghcr-cd').classList.add('active');
+        setNodeState('deploy', 'running', 'DEPLOYING...');
+        selectNode('deploy');
+      }, 3600));
+
+      timers.push(setTimeout(() => {
+        setNodeState('deploy', 'done', 'HEALTHY UP');
+      }, 5000));
+    }
+
+    selectNode('trigger');
+  </script>
+</body>
+</html>
