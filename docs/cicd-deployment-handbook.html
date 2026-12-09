@@ -227,6 +227,7 @@
         <a href="#ch6">Ch 6. Agents &amp; Interactive Flows</a>
         <a href="#ch7">Ch 7. Point 2: PaaS (Render &amp; Railway)</a>
         <a href="#ch8">Ch 8. Point 3: GHCR &amp; PROD VM</a>
+        <a href="#ch9">Ch 9. Seeing It Deployed &amp; How It Works</a>
       </nav>
 
       <div class="toc-link-box">
@@ -680,6 +681,159 @@ docker compose -f docker-compose.prod.yml up -d --wait</pre>
           <strong>Zero-Rebuild Rollback (Commit-SHA Pinning)</strong>
           Because <code>publish-ghcr</code> tags every release with <code>:&lt;github.sha&gt;</code>, you never need to recompile old code to roll back. Simply replace <code>:latest</code> with the last known good SHA tag in <code>docker-compose.prod.yml</code> and run <code>docker compose -f docker-compose.prod.yml up -d</code>.
         </div>
+      </section>
+
+      <!-- CHAPTER 9: SEEING YOUR APP DEPLOYED IN GIT & HOW DEPLOYMENT WORKS -->
+      <section class="chapter" id="ch9">
+        <div class="chap-num">Chapter 9 · Live Visibility &amp; Runtime Mechanics</div>
+        <h2>Seeing Your App Deployed via GitHub &amp; How Deployment Works</h2>
+        <p>
+          A common question when starting out is: <em>"Now that my code is pushed to GitHub, where do I see the app deployed in Git, and what actually happens behind the scenes?"</em>
+        </p>
+
+        <div class="callout">
+          <strong>Key Distinction: GitHub Builds &amp; Publishes; Cloud/Docker Runs the App</strong>
+          GitHub is a code host and CI/CD factory—it <strong>does not run live Java Spring Boot servers or PostgreSQL databases</strong> inside a Git repo.
+          (GitHub Pages can only serve static HTML files such as these <code>docs/*.html</code> diagrams.)
+          Instead, you inspect the <strong>CI/CD pipeline &amp; container artifacts on GitHub</strong>, while the <strong>live running app</strong> executes on Render, Railway, a Cloud VM, or your local Docker stack.
+        </div>
+
+        <h3>1. Where to See Each Part on GitHub (<code>subir-sharma26/subirs-creations</code>)</h3>
+        <table>
+          <thead>
+            <tr>
+              <th>GitHub Tab / Location</th>
+              <th>What You See There</th>
+              <th>Meaning</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><strong>Code</strong> tab</td>
+              <td>Green checkmark / orange dot next to latest commit</td>
+              <td>Live CI/CD status for that exact commit SHA</td>
+            </tr>
+            <tr>
+              <td><strong>Actions</strong> tab -> <em>CI &amp; CD Pipeline</em></td>
+              <td>Visual graph: <code>backend</code> + <code>frontend</code> -> <code>publish-ghcr</code> -> <code>deploy-prod</code></td>
+              <td>Exact build, JUnit/Karma test, and Docker push logs</td>
+            </tr>
+            <tr>
+              <td><strong>Packages</strong> (right sidebar / profile)</td>
+              <td><code>tesla-fin-ai-backend</code> &amp; <code>tesla-fin-ai-frontend</code></td>
+              <td>Immutable OCI Docker images ready for any server to pull</td>
+            </tr>
+            <tr>
+              <td><strong>Render / Railway Dashboard</strong> (once connected)</td>
+              <td>Public HTTPS URL (e.g., <code>https://tesla-fin-frontend.onrender.com</code>)</td>
+              <td>Live deployed full-stack app accessible from anywhere</td>
+            </tr>
+          </tbody>
+        </table>
+
+        <h3>2. How the Deployment Works Step-by-Step (From Commit to User Click)</h3>
+        <div class="diagram-box">
+          <svg viewBox="0 0 980 250" xmlns="http://www.w3.org/2000/svg">
+            <defs>
+              <marker id="arr9" markerWidth="9" markerHeight="9" refX="8" refY="3" orient="auto">
+                <path d="M0,0 L0,6 L9,3 z" fill="#60a5fa" />
+              </marker>
+              <marker id="arr9g" markerWidth="9" markerHeight="9" refX="8" refY="3" orient="auto">
+                <path d="M0,0 L0,6 L9,3 z" fill="#4ade80" />
+              </marker>
+            </defs>
+
+            <!-- Step 1 -->
+            <rect x="12" y="20" width="172" height="92" rx="10" fill="#1a2238" stroke="#ff6d5a" stroke-width="1.8"/>
+            <text x="24" y="42" fill="#ff6d5a" font-size="10" font-weight="800">STEP 1 · COMMIT</text>
+            <text x="24" y="62" fill="#eef2ff" font-size="12.5" font-weight="700">Git Push to main</text>
+            <text x="24" y="80" fill="#a1aecf" font-size="10.5">GitHub wakes Actions</text>
+            <text x="24" y="96" fill="#a1aecf" font-size="10.5">runner (ubuntu-latest)</text>
+
+            <!-- Step 2 -->
+            <rect x="208" y="20" width="178" height="92" rx="10" fill="#1a2238" stroke="#3b82f6" stroke-width="1.8"/>
+            <text x="220" y="42" fill="#93c5fd" font-size="10" font-weight="800">STEP 2 · VERIFY</text>
+            <text x="220" y="62" fill="#eef2ff" font-size="12.5" font-weight="700">Parallel Tests</text>
+            <text x="220" y="80" fill="#a1aecf" font-size="10.5">mvn test + ng build</text>
+            <text x="220" y="96" fill="#a1aecf" font-size="10.5">+ ChromeHeadless</text>
+
+            <!-- Step 3 -->
+            <rect x="410" y="20" width="178" height="92" rx="10" fill="#1a2238" stroke="#a855f7" stroke-width="1.8"/>
+            <text x="422" y="42" fill="#d8b4fe" font-size="10" font-weight="800">STEP 3 · PACKAGE</text>
+            <text x="422" y="62" fill="#eef2ff" font-size="12.5" font-weight="700">GHCR Images</text>
+            <text x="422" y="80" fill="#a1aecf" font-size="10.5">Multi-stage Docker</text>
+            <text x="422" y="96" fill="#a1aecf" font-size="10.5">pushed to ghcr.io</text>
+
+            <!-- Step 4 -->
+            <rect x="612" y="20" width="172" height="92" rx="10" fill="#1a2238" stroke="#f59e0b" stroke-width="1.8"/>
+            <text x="624" y="42" fill="#fcd34d" font-size="10" font-weight="800">STEP 4 · BOOT</text>
+            <text x="624" y="62" fill="#eef2ff" font-size="12.5" font-weight="700">Ordered Startup</text>
+            <text x="624" y="80" fill="#a1aecf" font-size="10.5">1. Postgres + vector</text>
+            <text x="624" y="96" fill="#a1aecf" font-size="10.5">2. Flyway + Spring 3. Nginx</text>
+
+            <!-- Step 5 -->
+            <rect x="808" y="20" width="160" height="92" rx="10" fill="#1a2238" stroke="#22c55e" stroke-width="1.8"/>
+            <text x="820" y="42" fill="#4ade80" font-size="10" font-weight="800">STEP 5 · LIVE</text>
+            <text x="820" y="62" fill="#eef2ff" font-size="12.5" font-weight="700">Healthy App</text>
+            <text x="820" y="80" fill="#a1aecf" font-size="10.5">/actuator/health UP</text>
+            <text x="820" y="96" fill="#4ade80" font-size="10.5">UI &amp; /sse ready</text>
+
+            <line x1="184" y1="66" x2="202" y2="66" stroke="#60a5fa" stroke-width="2" marker-end="url(#arr9)"/>
+            <line x1="386" y1="66" x2="404" y2="66" stroke="#60a5fa" stroke-width="2" marker-end="url(#arr9)"/>
+            <line x1="588" y1="66" x2="606" y2="66" stroke="#60a5fa" stroke-width="2" marker-end="url(#arr9)"/>
+            <line x1="784" y1="66" x2="802" y2="66" stroke="#4ade80" stroke-width="2" marker-end="url(#arr9g)"/>
+
+            <!-- Runtime Request Flow -->
+            <rect x="12" y="148" width="956" height="84" rx="12" fill="#111626" stroke="#2a365c" stroke-dasharray="5,4"/>
+            <text x="26" y="170" fill="#93c5fd" font-size="11" font-weight="800">LIVE RUNTIME TRAFFIC FLOW AFTER DEPLOYMENT</text>
+            <text x="26" y="196" fill="#eef2ff" font-size="12.5">
+              User Browser → Nginx (:80/:4200 serves Angular SPA) → /api/v1/* &amp; /sse proxied to BACKEND_URL (:8080 Spring Boot)
+            </text>
+            <text x="26" y="216" fill="#a1aecf" font-size="11.5">
+              → Spring Boot queries PostgreSQL + pgvector (:5432), fetches SEC EDGAR XBRL, computes deterministic YoY/EBITDA, and streams answers back to UI.
+            </text>
+          </svg>
+        </div>
+
+        <h3>3. What Happens During Container Startup (Why Order Matters)</h3>
+        <ol>
+          <li><strong>Database starts first (<code>db</code>):</strong> <code>pgvector/pgvector:pg16</code> initializes storage and passes <code>pg_isready</code>.</li>
+          <li><strong>Backend starts second (<code>backend</code>):</strong> Spring Boot connects via JDBC, runs Flyway migration <code>V1__init_financial_schema.sql</code> (creating <code>vector</code> extension + <code>filing_metadata</code>, <code>financial_metrics</code>, <code>ingestion_audit</code>), registers the 4 <code>@Tool</code> methods for both Chat and MCP (<code>/sse</code>), and opens port <code>8080</code>.</li>
+          <li><strong>Frontend starts third (<code>frontend</code>):</strong> Nginx runs <code>envsubst</code> on <code>nginx.conf.template</code> using <code>BACKEND_URL</code>, serves the compiled Angular 19 app on port <code>80</code> (mapped to <code>4200</code> locally), and routes all <code>/api/</code>, <code>/actuator/</code>, and <code>/sse</code> traffic cleanly with zero CORS errors.</li>
+        </ol>
+
+        <h3>4. How to Verify Your App Is Running Fine (Local or PROD)</h3>
+        <table>
+          <thead>
+            <tr>
+              <th>Check</th>
+              <th>Local URL</th>
+              <th>What "Healthy" Looks Like</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><strong>UI Dashboard</strong></td>
+              <td><code>http://localhost:4200</code></td>
+              <td>Loads Angular dashboard (`HTTP 200`) with Statements, Simulator, Chat, and Pipeline Diagram tabs</td>
+            </tr>
+            <tr>
+              <td><strong>Health &amp; DB Probe</strong></td>
+              <td><code>http://localhost:4200/actuator/health</code></td>
+              <td><code>{"status":"UP","components":{"db":{"status":"UP"}}}</code></td>
+            </tr>
+            <tr>
+              <td><strong>Sync &amp; LLM Status</strong></td>
+              <td><code>http://localhost:4200/api/v1/ingest/status</code></td>
+              <td>Shows <code>llmConfigured</code> and latest SEC EDGAR sync audit</td>
+            </tr>
+            <tr>
+              <td><strong>Swagger API Docs</strong></td>
+              <td><code>http://localhost:8080/swagger-ui.html</code></td>
+              <td>Interactive OpenAPI UI listing all REST endpoints</td>
+            </tr>
+          </tbody>
+        </table>
       </section>
     </main>
   </div>
