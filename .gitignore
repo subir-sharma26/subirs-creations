@@ -1,4 +1,4 @@
-# Build artifacts
+# Build artifacts (Java / Angular)
 backend/target/
 frontend/dist/
 frontend/node_modules/
@@ -6,9 +6,22 @@ frontend/.angular/
 
 # Secrets & local env
 .env
+.envrc
 *.local
 
 # IDE
 .idea/
 .vscode/
 *.iml
+
+# Python / General (from initial repo .gitignore)
+__pycache__/
+*.py[codz]
+*$py.class
+.Python
+build/
+.venv
+env/
+venv/
+.pytest_cache/
+*.log
