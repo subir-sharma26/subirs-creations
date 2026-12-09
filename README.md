@@ -154,3 +154,28 @@ Once the backend is running, external MCP clients (Antigravity, Claude Desktop, 
   }
 }
 ```
+
+---
+
+## How to Verify the App Is Running & Live URLs
+
+| Service / Check | URL / Command | Expected Result |
+| :--- | :--- | :--- |
+| **Angular UI** | `http://localhost:4200` | Dashboard loads (`HTTP 200`) with Statements, What-If Simulator, Chat, and Pipeline Diagram tabs |
+| **Health & DB Probe** | `http://localhost:4200/actuator/health` | JSON with `"status":"UP"` and `"db":{"status":"UP"}` |
+| **Sync & LLM Status** | `http://localhost:4200/api/v1/ingest/status` | Shows `llmConfigured` (`true`/`false`) and `latestAudit` |
+| **Swagger API Docs** | `http://localhost:8080/swagger-ui.html` | Interactive OpenAPI documentation (`HTTP 200`) |
+| **MCP Server (SSE)** | `http://localhost:8080/sse` (or `http://localhost:4200/sse`) | SSE endpoint exposing the 4 Tesla financial `@Tool` methods |
+| **Container Status** | `docker compose ps` | `tesla-fin-db` and `tesla-fin-backend` show `(healthy)`, `tesla-fin-frontend` shows `Up` |
+| **Container Logs** | `docker compose logs -f backend frontend` | Clean startup logs with no connection errors |
+
+---
+
+## Architecture, CI/CD & Deployment Docs
+- [Illustrated CI/CD & Deployment Handbook (HTML Book)](docs/cicd-deployment-handbook.html)
+- [n8n-Style Interactive CI/CD Flow (HTML)](docs/cicd-n8n-flow.html)
+- [Hybrid RAG & MCP Architecture Diagram (HTML)](docs/rag-mcp-architecture.html)
+- [Deployment Guide (Markdown)](docs/DEPLOYMENT_GUIDE.md)
+- [CI/CD Pipeline Guide (Markdown)](docs/CICD_PIPELINE_GUIDE.md)
+- [Deployment Agent Spec](agent/tesla-fin-ai-deployer-agent.md)
+
