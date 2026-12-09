@@ -1,0 +1,573 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>The Tesla Financial AI — CI/CD &amp; Production Deployment Handbook</title>
+  <style>
+    :root {
+      --bg: #0c101b;
+      --sidebar: #111626;
+      --page: #151b2e;
+      --card: #1a2238;
+      --border: #2a365c;
+      --text: #e9eefc;
+      --muted: #a1aecf;
+      --accent: #3b82f6;
+      --orange: #ff6d5a;
+      --green: #22c55e;
+      --amber: #f59e0b;
+      --purple: #a855f7;
+    }
+    * { box-sizing: border-box; }
+    html { scroll-behavior: smooth; }
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--text);
+      font-family: Georgia, "Times New Roman", serif;
+      line-height: 1.72;
+    }
+    h1, h2, h3, h4, nav, .ui-font, code, pre, table {
+      font-family: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    }
+
+    .book-layout {
+      display: grid;
+      grid-template-columns: 290px 1fr;
+      min-height: 100vh;
+    }
+    @media (max-width: 960px) {
+      .book-layout { grid-template-columns: 1fr; }
+      aside.toc { position: static !important; height: auto !important; border-right: none !important; border-bottom: 1px solid var(--border); }
+    }
+
+    /* Sticky Book Table of Contents */
+    aside.toc {
+      position: sticky;
+      top: 0;
+      height: 100vh;
+      overflow-y: auto;
+      background: var(--sidebar);
+      border-right: 1px solid var(--border);
+      padding: 24px 18px;
+    }
+    .toc-title {
+      font-size: 12px;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--orange);
+      margin-bottom: 6px;
+    }
+    .toc-sub { font-size: 13px; color: var(--muted); margin-bottom: 18px; font-family: Inter, sans-serif; }
+    .toc a {
+      display: block;
+      padding: 7px 10px;
+      margin-bottom: 4px;
+      border-radius: 8px;
+      color: var(--muted);
+      text-decoration: none;
+      font-size: 13px;
+      transition: background 0.15s, color 0.15s;
+    }
+    .toc a:hover { background: rgba(59,130,246,0.12); color: var(--text); }
+    .toc-link-box {
+      margin-top: 18px;
+      padding: 12px;
+      border-radius: 10px;
+      background: var(--page);
+      border: 1px solid var(--border);
+      font-size: 12px;
+    }
+
+    /* Book Pages */
+    main.book {
+      max-width: 920px;
+      margin: 0 auto;
+      padding: 36px 34px 90px;
+      width: 100%;
+    }
+    .cover {
+      background: linear-gradient(135deg, rgba(59,130,246,0.18), rgba(255,109,90,0.14));
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 34px 36px;
+      margin-bottom: 34px;
+    }
+    .edition {
+      display: inline-block;
+      font-family: Inter, sans-serif;
+      font-size: 11px;
+      font-weight: 800;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: rgba(255,109,90,0.2);
+      color: var(--orange);
+      margin-bottom: 12px;
+    }
+    .cover h1 { margin: 0 0 10px; font-size: 30px; line-height: 1.25; }
+    .cover p { margin: 0; color: var(--muted); font-size: 16px; }
+
+    section.chapter {
+      background: var(--page);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 28px 30px;
+      margin-bottom: 26px;
+    }
+    .chap-num {
+      font-family: Inter, sans-serif;
+      font-size: 11px;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: #60a5fa;
+    }
+    section.chapter h2 { margin: 4px 0 14px; font-size: 22px; border-bottom: 1px solid var(--border); padding-bottom: 10px; }
+    section.chapter h3 { margin: 22px 0 8px; font-size: 16.5px; color: #93c5fd; }
+    p { margin: 0 0 14px; font-size: 15.5px; }
+
+    .diagram-box {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 16px;
+      margin: 18px 0;
+      overflow-x: auto;
+    }
+    svg { width: 100%; min-width: 760px; height: auto; display: block; }
+
+    .callout {
+      border-left: 4px solid var(--accent);
+      background: rgba(59,130,246,0.1);
+      border-radius: 0 10px 10px 0;
+      padding: 13px 16px;
+      margin: 16px 0;
+      font-size: 14px;
+    }
+    .callout-warn { border-left-color: var(--amber); background: rgba(245,158,11,0.1); }
+    .callout-green { border-left-color: var(--green); background: rgba(34,197,94,0.1); }
+    .callout strong { font-family: Inter, sans-serif; display: block; margin-bottom: 4px; }
+
+    .file-card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 16px 18px;
+      margin: 14px 0;
+    }
+    .file-card-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 8px;
+    }
+    .file-path {
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 13.5px;
+      font-weight: 700;
+      color: #93c5fd;
+    }
+    .tag {
+      font-family: Inter, sans-serif;
+      font-size: 11px;
+      font-weight: 700;
+      padding: 2px 9px;
+      border-radius: 999px;
+      background: rgba(148,163,184,0.16);
+      color: #cbd5e1;
+    }
+    .tag-blue { background: rgba(59,130,246,0.2); color: #93c5fd; }
+    .tag-purple { background: rgba(168,85,247,0.2); color: #d8b4fe; }
+    .tag-green { background: rgba(34,197,94,0.2); color: #4ade80; }
+    .tag-orange { background: rgba(255,109,90,0.2); color: #fda4af; }
+
+    code {
+      background: rgba(148,163,184,0.16);
+      padding: 2px 6px;
+      border-radius: 5px;
+      font-size: 13px;
+      color: #e2e8f0;
+    }
+    pre {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 14px 16px;
+      overflow-x: auto;
+      font-size: 12.5px;
+      color: #93c5fd;
+      margin: 12px 0;
+    }
+    ul, ol { margin: 8px 0 14px; padding-left: 22px; font-size: 15px; }
+    li { margin-bottom: 7px; }
+    table { width: 100%; border-collapse: collapse; font-size: 13.5px; margin: 14px 0; }
+    th, td { text-align: left; padding: 10px 12px; border-bottom: 1px solid var(--border); }
+    th { color: var(--muted); font-weight: 700; }
+  </style>
+</head>
+<body>
+  <div class="book-layout">
+    <!-- Sticky Sidebar TOC -->
+    <aside class="toc ui-font">
+      <div class="toc-title">Engineering Handbook</div>
+      <div class="toc-sub">Tesla Financial AI (`tesla-fin-ai`)</div>
+      <nav>
+        <a href="#preface">Preface: Why This Architecture</a>
+        <a href="#ch1">Ch 1. The Big Picture Flow</a>
+        <a href="#ch2">Ch 2. Hygiene &amp; Config Files</a>
+        <a href="#ch3">Ch 3. Multi-Stage Containers &amp; Nginx</a>
+        <a href="#ch4">Ch 4. Compose &amp; Cloud Blueprints</a>
+        <a href="#ch5">Ch 5. GitHub Actions CI/CD</a>
+        <a href="#ch6">Ch 6. Agents &amp; Interactive Flows</a>
+        <a href="#ch7">Ch 7. Production &amp; Rollback Runbook</a>
+      </nav>
+
+      <div class="toc-link-box">
+        <strong>Interactive Companions</strong>
+        <p style="margin: 6px 0 4px; font-size: 12px; color: var(--muted);">Open alongside this book:</p>
+        <a href="./cicd-n8n-flow.html" style="padding: 4px 0; color: #ff6d5a;">▶ n8n-Style CI/CD Canvas</a>
+        <a href="./rag-mcp-architecture.html" style="padding: 4px 0; color: #60a5fa;">▶ Hybrid RAG &amp; MCP Diagram</a>
+      </div>
+    </aside>
+
+    <!-- Main Book Pages -->
+    <main class="book">
+      <div class="cover" id="preface">
+        <span class="edition">Production Engineering Handbook · Edition 1.0</span>
+        <h1>From Laptop Code to Production Cloud: The Complete CI/CD &amp; Deployment Book</h1>
+        <p>
+          A chapter-by-chapter guide to how <strong>Tesla Financial AI</strong> (Angular 19 + Java 21 Spring Boot + Spring AI + MCP Server + PostgreSQL/pgvector)
+          is tested, containerized, published to GitHub Container Registry, and deployed to production—explaining <strong>every single file</strong> created along the journey.
+        </p>
+      </div>
+
+      <!-- CHAPTER 1 -->
+      <section class="chapter" id="ch1">
+        <div class="chap-num">Chapter 1</div>
+        <h2>The Big Picture: End-to-End CI/CD &amp; Deployment Flow</h2>
+        <p>
+          Building an AI financial application has one non-negotiable rule: <strong>numbers and deployments must both be deterministic</strong>.
+          Inside the application, Java <code>BigDecimal</code> calculations protect financial accuracy. Outside the application, our CI/CD pipeline protects
+          build reproducibility—ensuring that what passes tests on your machine is the exact immutable Docker image shipped to production.
+        </p>
+
+        <div class="diagram-box">
+          <svg viewBox="0 0 980 290" xmlns="http://www.w3.org/2000/svg">
+            <defs>
+              <marker id="arr" markerWidth="9" markerHeight="9" refX="8" refY="3" orient="auto">
+                <path d="M0,0 L0,6 L9,3 z" fill="#60a5fa" />
+              </marker>
+              <marker id="arrG" markerWidth="9" markerHeight="9" refX="8" refY="3" orient="auto">
+                <path d="M0,0 L0,6 L9,3 z" fill="#4ade80" />
+              </marker>
+            </defs>
+
+            <!-- Stage 1 -->
+            <rect x="14" y="88" width="165" height="106" rx="12" fill="#1a2238" stroke="#ff6d5a" stroke-width="2"/>
+            <text x="28" y="112" fill="#ff6d5a" font-size="10" font-weight="800">STAGE 1 · SOURCE</text>
+            <text x="28" y="134" fill="#eef2ff" font-size="13.5" font-weight="700">Git Push / MCP</text>
+            <text x="28" y="154" fill="#a1aecf" font-size="11">git_add → git_commit</text>
+            <text x="28" y="170" fill="#a1aecf" font-size="11">→ git_push (main)</text>
+
+            <!-- Stage 2A & 2B -->
+            <rect x="228" y="24" width="205" height="98" rx="12" fill="#1a2238" stroke="#3b82f6" stroke-width="2"/>
+            <text x="242" y="48" fill="#93c5fd" font-size="10" font-weight="800">STAGE 2A · BACKEND CI</text>
+            <text x="242" y="69" fill="#eef2ff" font-size="13.5" font-weight="700">Java 21 + Maven Test</text>
+            <text x="242" y="89" fill="#a1aecf" font-size="11">mvn -B test (7 JUnit specs)</text>
+            <text x="242" y="105" fill="#a1aecf" font-size="11">YoY %, XBRL, WebMvc API</text>
+
+            <rect x="228" y="160" width="205" height="98" rx="12" fill="#1a2238" stroke="#3b82f6" stroke-width="2"/>
+            <text x="242" y="184" fill="#93c5fd" font-size="10" font-weight="800">STAGE 2B · FRONTEND CI</text>
+            <text x="242" y="205" fill="#eef2ff" font-size="13.5" font-weight="700">Node 22 + Angular 19</text>
+            <text x="242" y="225" fill="#a1aecf" font-size="11">npm ci → ng build</text>
+            <text x="242" y="241" fill="#a1aecf" font-size="11">ng test (ChromeHeadless)</text>
+
+            <!-- Stage 3 -->
+            <rect x="486" y="88" width="212" height="106" rx="12" fill="#1a2238" stroke="#a855f7" stroke-width="2"/>
+            <text x="500" y="112" fill="#d8b4fe" font-size="10" font-weight="800">STAGE 3 · REGISTRY (MAIN)</text>
+            <text x="500" y="134" fill="#eef2ff" font-size="13.5" font-weight="700">Buildx → GHCR Push</text>
+            <text x="500" y="154" fill="#a1aecf" font-size="11">ghcr.io/.../backend:latest</text>
+            <text x="500" y="170" fill="#a1aecf" font-size="11">ghcr.io/.../frontend:latest</text>
+
+            <!-- Stage 4 -->
+            <rect x="748" y="88" width="216" height="106" rx="12" fill="#1a2238" stroke="#22c55e" stroke-width="2"/>
+            <text x="762" y="112" fill="#4ade80" font-size="10" font-weight="800">STAGE 4 · PROD RUNTIME</text>
+            <text x="762" y="134" fill="#eef2ff" font-size="13.5" font-weight="700">Render / Railway / VM</text>
+            <text x="762" y="154" fill="#a1aecf" font-size="11">Webhook or compose pull</text>
+            <text x="762" y="170" fill="#4ade80" font-size="11" font-weight="700">/actuator/health → UP</text>
+
+            <path d="M 179 141 C 202 141, 202 73, 222 73" fill="none" stroke="#60a5fa" stroke-width="2.2" marker-end="url(#arr)"/>
+            <path d="M 179 141 C 202 141, 202 209, 222 209" fill="none" stroke="#60a5fa" stroke-width="2.2" marker-end="url(#arr)"/>
+            <path d="M 433 73 C 458 73, 458 141, 478 141" fill="none" stroke="#60a5fa" stroke-width="2.2" marker-end="url(#arr)"/>
+            <path d="M 433 209 C 458 209, 458 141, 478 141" fill="none" stroke="#60a5fa" stroke-width="2.2" marker-end="url(#arr)"/>
+            <line x1="698" y1="141" x2="740" y2="141" stroke="#4ade80" stroke-width="2.4" marker-end="url(#arrG)"/>
+          </svg>
+        </div>
+
+        <p>
+          Think of this pipeline as an automated assembly line with four gates:
+          <strong>Source Control</strong> triggers <strong>Parallel Verification</strong>; only if <em>both</em> Java and Angular pass does the line enter
+          <strong>Container Publishing</strong>; and only after immutable images are safely stored in GHCR does <strong>Production Deployment</strong> roll them out.
+        </p>
+      </section>
+
+      <!-- CHAPTER 2 -->
+      <section class="chapter" id="ch2">
+        <div class="chap-num">Chapter 2</div>
+        <h2>Foundation &amp; Hygiene Files (Before Any Build Runs)</h2>
+        <p>
+          Before Docker or GitHub Actions ever executes a compiler, three foundational files keep your repository clean, secure, and fast.
+        </p>
+
+        <div class="file-card">
+          <div class="file-card-head">
+            <span class="file-path">.gitignore</span>
+            <span class="tag tag-orange">Security &amp; Repo Hygiene</span>
+          </div>
+          <p>
+            <strong>Why it was created:</strong> Java compiles into <code>backend/target/</code>, Angular installs 950+ packages into <code>frontend/node_modules/</code> and builds into <code>frontend/dist/</code>,
+            and local secrets live in <code>.env</code>. Committing those would bloat Git to hundreds of megabytes and risk leaking your <code>LLM_API_KEY</code> on GitHub.
+            <code>.gitignore</code> tells Git to ignore all build outputs, IDE folders, and <code>.env</code> files.
+          </p>
+        </div>
+
+        <div class="file-card">
+          <div class="file-card-head">
+            <span class="file-path">.env.example</span>
+            <span class="tag tag-blue">Configuration Contract</span>
+          </div>
+          <p>
+            <strong>Why it was created:</strong> Every environment (local laptop, Docker Compose, PROD VM) needs the same environment variable names—<code>DB_NAME</code>,
+            <code>DB_USER</code>, <code>DB_PASSWORD</code>, <code>DB_PORT</code>, <code>LLM_API_KEY</code>, <code>LLM_BASE_URL</code>, <code>LLM_MODEL</code>, and <code>SEC_USER_AGENT</code>—but with different values.
+            <code>.env.example</code> is safely committed to Git as a template so anyone deploying copies it to <code>.env</code> and fills in real secrets.
+          </p>
+        </div>
+
+        <div class="file-card">
+          <div class="file-card-head">
+            <span class="file-path">backend/.dockerignore &amp; frontend/.dockerignore</span>
+            <span class="tag tag-green">Build Performance</span>
+          </div>
+          <p>
+            <strong>Why they were created:</strong> Without a <code>.dockerignore</code>, running <code>docker compose build</code> sends your local <code>frontend/node_modules/</code>
+            (&gt;150 MB) and <code>backend/target/</code> into the Docker daemon before building—wasting minutes. Adding these two files shrinks the build context to under 1 MB.
+          </p>
+        </div>
+      </section>
+
+      <!-- CHAPTER 3 -->
+      <section class="chapter" id="ch3">
+        <div class="chap-num">Chapter 3</div>
+        <h2>Multi-Stage Containers &amp; Dynamic Nginx Routing</h2>
+        <p>
+          Why use <strong>multi-stage Dockerfiles</strong>? Because compiling Java requires Maven and the full JDK (~600+ MB), and compiling Angular requires Node 22 + 955 npm packages (~1 GB)—none of which belong in a production container!
+          Stage 1 builds and tests; Stage 2 copies <em>only</em> the final runnable artifact into a tiny Alpine runtime image.
+        </p>
+
+        <div class="diagram-box">
+          <svg viewBox="0 0 920 190" xmlns="http://www.w3.org/2000/svg">
+            <defs>
+              <marker id="arr2" markerWidth="9" markerHeight="9" refX="8" refY="3" orient="auto">
+                <path d="M0,0 L0,6 L9,3 z" fill="#c084fc" />
+              </marker>
+            </defs>
+            <rect x="16" y="18" width="380" height="68" rx="10" fill="#1a2238" stroke="#3b82f6" stroke-width="1.8"/>
+            <text x="30" y="42" fill="#93c5fd" font-size="11" font-weight="700">BACKEND STAGE 1 (maven:3.9.9-eclipse-temurin-21)</text>
+            <text x="30" y="64" fill="#e9eefc" font-size="12">mvn -B dependency:go-offline → mvn -B test package → app.jar</text>
+
+            <rect x="480" y="18" width="420" height="68" rx="10" fill="#1a2238" stroke="#22c55e" stroke-width="1.8"/>
+            <text x="494" y="42" fill="#4ade80" font-size="11" font-weight="700">BACKEND STAGE 2 (eclipse-temurin:21-jre-alpine)</text>
+            <text x="494" y="64" fill="#e9eefc" font-size="12">Non-root appuser · MaxRAMPercentage=75% · Port 8080</text>
+
+            <rect x="16" y="106" width="380" height="68" rx="10" fill="#1a2238" stroke="#3b82f6" stroke-width="1.8"/>
+            <text x="30" y="130" fill="#93c5fd" font-size="11" font-weight="700">FRONTEND STAGE 1 (node:22-alpine)</text>
+            <text x="30" y="152" fill="#e9eefc" font-size="12">npm ci → ng build → /dist/.../browser static bundle</text>
+
+            <rect x="480" y="106" width="420" height="68" rx="10" fill="#1a2238" stroke="#22c55e" stroke-width="1.8"/>
+            <text x="494" y="130" fill="#4ade80" font-size="11" font-weight="700">FRONTEND STAGE 2 (nginx:alpine)</text>
+            <text x="494" y="152" fill="#e9eefc" font-size="12">envsubst BACKEND_URL → /api, /sse, /mcp proxy · Port 80</text>
+
+            <line x1="396" y1="52" x2="472" y2="52" stroke="#c084fc" stroke-width="2" marker-end="url(#arr2)"/>
+            <line x1="396" y1="140" x2="472" y2="140" stroke="#c084fc" stroke-width="2" marker-end="url(#arr2)"/>
+          </svg>
+        </div>
+
+        <div class="file-card">
+          <div class="file-card-head">
+            <span class="file-path">backend/Dockerfile</span>
+            <span class="tag tag-purple">Java 21 Runtime Container</span>
+          </div>
+          <p>
+            <strong>Why it was created:</strong> Compiles the Spring Boot backend with Maven, runs all unit/WebMvc tests inside the build stage (so a broken JAR can never be packaged),
+            and copies only the executable JAR into a hardened <code>eclipse-temurin:21-jre-alpine</code> image running as non-root <code>appuser</code>.
+          </p>
+        </div>
+
+        <div class="file-card">
+          <div class="file-card-head">
+            <span class="file-path">frontend/Dockerfile &amp; frontend/nginx.conf.template</span>
+            <span class="tag tag-purple">Dynamic SPA + Reverse Proxy</span>
+          </div>
+          <p>
+            <strong>Why they were created:</strong> In production, the Angular UI should not hardcode <code>localhost:8080</code>. Instead, the browser sends all requests
+            (<code>/api/</code>, <code>/actuator/</code>, <code>/sse</code>, <code>/mcp/</code>) to the same Nginx origin, and Nginx proxies them to <code>${BACKEND_URL}</code>.
+          </p>
+          <ul>
+            <li><strong>Template substitution:</strong> <code>NGINX_ENVSUBST_FILTER=^BACKEND_URL$</code> tells Nginx's built-in entrypoint script to replace <em>only</em> <code>${BACKEND_URL}</code> while preserving Nginx's own variables (<code>$host</code>, <code>$uri</code>, <code>$proxy_host</code>).</li>
+            <li><strong>PaaS scheme safety:</strong> The container startup command checks if <code>BACKEND_URL</code> starts with <code>http://</code> or <code>https://</code>; if a cloud provider like Render passes <code>host:port</code> without a scheme, it prepends <code>http://</code> automatically.</li>
+            <li><strong>MCP SSE support:</strong> <code>/sse</code> disables proxy buffering (<code>proxy_buffering off</code>) with a 3600s read timeout so Server-Sent Events stream cleanly to external MCP clients.</li>
+          </ul>
+        </div>
+      </section>
+
+      <!-- CHAPTER 4 -->
+      <section class="chapter" id="ch4">
+        <div class="chap-num">Chapter 4</div>
+        <h2>Orchestration &amp; Cloud Blueprints (Local vs. PROD vs. PaaS)</h2>
+        <p>
+          Different deployment targets need different wiring. We created three explicit orchestration files so you never have to hand-edit configuration when moving from laptop to cloud.
+        </p>
+
+        <div class="file-card">
+          <div class="file-card-head">
+            <span class="file-path">docker-compose.yml</span>
+            <span class="tag tag-blue">Local Full-Stack Build</span>
+          </div>
+          <p>
+            <strong>Why it was created:</strong> Orchestrates <code>db</code> (<code>pgvector/pgvector:pg16</code>), <code>backend</code>, and <code>frontend</code> on one private Docker network.
+          </p>
+          <ul>
+            <li><strong>Host port <code>5433</code>:</strong> Publishes Postgres on <code>5433:5432</code> so it never clashes with any existing local PostgreSQL installed on Windows port <code>5432</code>.</li>
+            <li><strong>Healthcheck dependency chain:</strong> <code>backend</code> waits until <code>db</code> passes <code>pg_isready</code>; Docker Compose waits for Spring Boot's <code>/actuator/health</code> probe to report <code>UP</code>.</li>
+            <li><strong>Zero-key startup fallback:</strong> Defaults <code>LLM_API_KEY</code> to <code>demo-key-not-configured</code> so Spring AI starts cleanly in Deterministic Mode even before you add an API key.</li>
+          </ul>
+        </div>
+
+        <div class="file-card">
+          <div class="file-card-head">
+            <span class="file-path">docker-compose.prod.yml</span>
+            <span class="tag tag-green">Production Server (Pull-Only)</span>
+          </div>
+          <p>
+            <strong>Why it was created:</strong> A production Linux VM shouldn't waste CPU/RAM compiling Maven or Angular.
+            This file swaps <code>build:</code> for <code>image: ghcr.io/subir-sharma26/tesla-fin-ai-*:latest</code>, enforces a mandatory <code>DB_PASSWORD</code> in <code>.env</code>, and exposes Nginx on port <code>80</code>.
+          </p>
+        </div>
+
+        <div class="file-card">
+          <div class="file-card-head">
+            <span class="file-path">render.yaml</span>
+            <span class="tag tag-purple">Render Cloud Blueprint</span>
+          </div>
+          <p>
+            <strong>Why it was created:</strong> Lets Render import your GitHub repository as Infrastructure-as-Code—creating the PostgreSQL database (<code>tesla-fin-db</code>), wiring database credentials automatically into <code>tesla-fin-backend</code>, setting <code>/actuator/health</code> checks, prompting securely for <code>LLM_API_KEY</code> (<code>sync: false</code>), and passing the backend service <code>hostport</code> into <code>tesla-fin-frontend</code>'s <code>BACKEND_URL</code>.
+          </p>
+        </div>
+
+        <div class="callout callout-warn">
+          <strong>Important Production Note on pgvector</strong>
+          Render's managed PostgreSQL requires a plan/extension configuration that supports <code>CREATE EXTENSION IF NOT EXISTS vector;</code> (executed by Flyway migration <code>V1__init_financial_schema.sql</code>). Railway and Docker Compose use <code>pgvector/pgvector:pg16</code> directly.
+        </div>
+      </section>
+
+      <!-- CHAPTER 5 -->
+      <section class="chapter" id="ch5">
+        <div class="chap-num">Chapter 5</div>
+        <h2>Inside GitHub Actions CI/CD (<code>.github/workflows/ci.yml</code>)</h2>
+        <p>
+          This single workflow file acts as both your <strong>Continuous Integration (CI)</strong> guardian on pull requests and your
+          <strong>Continuous Delivery (CD)</strong> publisher on merges to <code>main</code>.
+        </p>
+
+        <table>
+          <thead>
+            <tr>
+              <th>Job Name</th>
+              <th>When It Runs</th>
+              <th>What It Executes</th>
+              <th>Artifact / Effect</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><code>backend</code></td>
+              <td>Every PR &amp; push to <code>main</code></td>
+              <td>Temurin JDK 21 + Maven cache + <code>mvn -B test</code></td>
+              <td>Verifies deterministic math, XBRL parser, and WebMvc controller</td>
+            </tr>
+            <tr>
+              <td><code>frontend</code></td>
+              <td>Every PR &amp; push to <code>main</code> (parallel)</td>
+              <td>Node 22 + <code>npm ci</code> + <code>npm run build</code> + <code>ng test --watch=false --browsers=ChromeHeadless</code></td>
+              <td>Verifies strict TypeScript, ECharts bundle, and Angular specs</td>
+            </tr>
+            <tr>
+              <td><code>publish-ghcr</code></td>
+              <td>Only <code>push</code> to <code>main</code> after CI passes</td>
+              <td><code>docker/login-action</code> (<code>GITHUB_TOKEN</code>) + <code>build-push-action</code> with GHA layer cache</td>
+              <td>Publishes <code>:latest</code> and <code>:&lt;sha&gt;</code> images to <code>ghcr.io</code></td>
+            </tr>
+            <tr>
+              <td><code>deploy-prod</code></td>
+              <td>After <code>publish-ghcr</code> succeeds</td>
+              <td>Calls <code>curl -fsSL -X POST "$RENDER_DEPLOY_HOOK_URL"</code> if secret is configured</td>
+              <td>Triggers live cloud rollout on Render (or logs ready for VM pull)</td>
+            </tr>
+          </tbody>
+        </table>
+      </section>
+
+      <!-- CHAPTER 6 -->
+      <section class="chapter" id="ch6">
+        <div class="chap-num">Chapter 6</div>
+        <h2>Automation Agents &amp; Visual Companion Files</h2>
+        <p>
+          To make operations repeatable for both humans and AI assistants, we added dedicated agent instructions and interactive HTML tools inside the repository:
+        </p>
+
+        <ul>
+          <li><code>agent/tesla-fin-ai-deployer-agent.md</code> — Defines the <strong>Release &amp; Deployment Agent</strong> persona, zero-secret guardrails, port <code>5433</code> safety rules, and verification commands.</li>
+          <li><code>.agent/skills/tesla-fin-ai-deploy/SKILL.md</code> — Workspace skill file so Antigravity auto-discovers the deployment runbook whenever you work inside this repository.</li>
+          <li><code>docs/cicd-n8n-flow.html</code> — Interactive n8n-style dot-grid workflow canvas with curved Bezier wires and a simulated execution runner.</li>
+          <li><code>docs/rag-mcp-architecture.html</code> — Interactive SVG architecture diagram explaining Hybrid Agentic RAG and Spring AI MCP Server (<code>/sse</code>).</li>
+          <li><code>docs/DEPLOYMENT_GUIDE.md</code> &amp; <code>docs/CICD_PIPELINE_GUIDE.md</code> — Markdown references for CLI and GitHub onboarding.</li>
+        </ul>
+      </section>
+
+      <!-- CHAPTER 7 -->
+      <section class="chapter" id="ch7">
+        <div class="chap-num">Chapter 7</div>
+        <h2>Production Launch &amp; Rollback Playbook</h2>
+
+        <h3>A. First-Time Production Launch (VM with GHCR Images)</h3>
+        <pre>git clone https://github.com/subir-sharma26/subirs-creations.git
+cd subirs-creations
+cp .env.example .env
+# Edit .env: set strong DB_PASSWORD, real LLM_API_KEY, and SEC_USER_AGENT
+docker compose -f docker-compose.prod.yml pull
+docker compose -f docker-compose.prod.yml up -d --wait</pre>
+
+        <h3>B. Verifying a Live Deployment</h3>
+        <ol>
+          <li>Check container health: <code>docker compose ps</code> (all services <code>healthy</code>).</li>
+          <li>Verify Spring Boot probe: <code>GET /actuator/health</code> returns <code>{"status":"UP"}</code>.</li>
+          <li>Open the Angular UI, click <strong>Sync SEC EDGAR Data</strong>, and verify Tesla metrics populate from SEC EDGAR.</li>
+          <li>Test the What-If simulator (<code>10%</code> growth) and check the <strong>AI Architecture &amp; Pipeline Diagram</strong> tab.</li>
+        </ol>
+
+        <h3>C. Instant Rollback (Commit-SHA Pinning)</h3>
+        <div class="callout callout-green">
+          <strong>Zero-Rebuild Rollback</strong>
+          Because <code>publish-ghcr</code> tags every release with <code>:&lt;github.sha&gt;</code>, you never need to recompile old code to roll back. Simply replace <code>:latest</code> with the last known good SHA tag in <code>docker-compose.prod.yml</code> and run <code>docker compose -f docker-compose.prod.yml up -d</code>.
+        </div>
+      </section>
+    </main>
+  </div>
+</body>
+</html>
