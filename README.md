@@ -28,6 +28,14 @@ LLMs are great at reading 10-K narratives and explaining trends, **but they shou
 
 ---
 
+## Option 0: Launch Directly Inside GitHub (GitHub Codespaces)
+
+1. Open `https://github.com/subir-sharma26/subirs-creations`.
+2. Click **Code -> Codespaces -> Create codespace on main**.
+3. GitHub automatically provisions Docker (`.devcontainer/devcontainer.json`), runs `docker compose up --build -d --wait`, and forwards port **4200** (`https://<codespace>-4200.app.github.dev`) so you can use the live Angular UI + Spring Boot + PostgreSQL app right in your browser.
+
+---
+
 ## Option 1: Quick Start with Docker Compose (Local Build)
 
 1. Copy `.env.example` to `.env` and set your `LLM_API_KEY` and `SEC_USER_AGENT`:

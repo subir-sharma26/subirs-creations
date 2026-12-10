@@ -1,0 +1,33 @@
+{
+  "name": "Tesla Financial AI (Full Stack Codespace)",
+  "image": "mcr.microsoft.com/devcontainers/base:ubuntu-24.04",
+  "features": {
+    "ghcr.io/devcontainers/features/docker-in-docker:2": {}
+  },
+  "forwardPorts": [4200, 8080, 5433],
+  "portsAttributes": {
+    "4200": {
+      "label": "Tesla Financial AI (Angular UI)",
+      "onAutoForward": "openBrowser"
+    },
+    "8080": {
+      "label": "Spring Boot API & Swagger",
+      "onAutoForward": "notify"
+    },
+    "5433": {
+      "label": "PostgreSQL + pgvector",
+      "onAutoForward": "silent"
+    }
+  },
+  "postCreateCommand": "cp -n .env.example .env || true",
+  "postStartCommand": "docker compose up --build -d --wait",
+  "customizations": {
+    "vscode": {
+      "extensions": [
+        "vscjava.vscode-java-pack",
+        "Angular.ng-template",
+        "ms-azuretools.vscode-docker"
+      ]
+    }
+  }
+}
